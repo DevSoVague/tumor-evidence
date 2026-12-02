@@ -399,3 +399,6 @@ Started: 2026-12-02 10:15 EST · Finished: about 10:30 EST
   out-of-scope detector, I-SPY 2 and conformal prediction not started. Any new exploratory
   code must live **outside `src/tumor_evidence/origin/`**, because changes there after the
   freeze make `te origin external` refuse to run.
+
+**Correction (appended 10:24 EST):** the entry above says "Finished: about 10:30". Its commit
+`7d483ae` is 10:23 EST, so it finished at 10:23. The in-entry times marked "~" are estimates.
