@@ -58,7 +58,7 @@ are hardest at 71.6%** (n=74). Adding DNA gave nothing.
 6. **What didn't work (30 s).** The cutoff chosen on TCGA answered none of the metastases
    (TCGA is nearly separable), which I predicted in writing before the test; the threshold-free
    curve is the honest result. And confidence alone cannot tell an untrained cancer from a
-   trained one: 75% of bile-duct cases still got a confident answer.
+   trained one: 75% of bile-duct cases still got a confident answer. A distance-based detector I tried afterwards (clearly labelled exploratory) did no better than chance, so I report it as a negative result.
 
 ## Questions to expect
 
@@ -68,5 +68,5 @@ are hardest at 71.6%** (n=74). Adding DNA gave nothing.
 | Is this clinically useful? | No claim. These are metastases of known origin, five common types. Cancer of unknown primary is harder and needs its own cohort. |
 | How do you know you didn't tune on MET500? | Freeze commit `f70165f` predates the MET500 report in git history; the run's guard checks code, models and a sha256 for each model file. A fresh clone reproduces identical predictions. |
 | Why not a foundation model? | The question was decision-making under uncertainty, not representation. Logistic regression on ranks reaches 99.7% on TCGA; a bigger model would not change which cases are hard. |
-| What would you do next? | A distance-based detector for untrained cancer types, and an independent check of RNA vs protein on I-SPY 2. |
+| What would you do next? | Flagging untrained cancer types is the open problem: I tried a distance-based detector after the test and it did no better than chance (AUROC 0.54, vs 0.72 for confidence), because metastases already sit far from primaries. Next I would calibrate on metastases or train with an explicit "none of these" class, and run an independent RNA-vs-protein check on I-SPY 2. |
 | Weakest point? | Small classes: lung n=26, esophagus/stomach n=20 give wide intervals. The label-free MET500 cutoff uses MET500 confidences, never correctness. |

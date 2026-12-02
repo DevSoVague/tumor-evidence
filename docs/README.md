@@ -203,6 +203,21 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started · ✂️ cut
   because of liver tissue. Confidence alone can't tell an untrained cancer type from a trained
   one."*
 
+### Exploratory: distance-based detector for untrained cancers (negative result, `reports/origin_exploratory_ood.md`)
+
+- Question: does a distance score (Mahalanobis, nearest class centre, in the frozen model's own
+  space) flag cancers the model was never trained on better than its confidence? Designed
+  **after** the MET500 results, so exploratory; method committed before the first run (`7ff7b83`).
+- **No.** Telling the 53 untrained cases (bile duct, bladder, melanoma) from the 277 in-scope
+  cases: distance AUROC **0.54** (0.47–0.61), about chance; confidence AUROC **0.72** (0.66–0.79).
+  Caught at 20% false alarms: 6% (distance) vs 40% (confidence).
+- At a cutoff chosen on TCGA (95% of held-out TCGA passes) distance flags 55% of in-scope
+  metastases and 72% of untrained cancers; confidence flags 74% and 100%. Both flag far too many
+  in-scope metastases: a cutoff learned on primaries does not transfer to metastases.
+- Likely reason (read from the plot, not tested): in-scope metastases already sit about as far
+  from the TCGA classes as the untrained cancers do (median distance ~9.2 vs 9.4–9.6).
+- Does not change the frozen result: the freeze guard still passes (`f70165f`).
+
 ## Decisions log
 
 | Date | Decision | Why |
@@ -222,6 +237,7 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started · ✂️ cut
 | 2026-12-02 | CPTAC/TCGA 2016 only if its tumors are excluded from TCGA training | Its tumors are TCGA tumors |
 | 2026-12-02 | **No GPU needed for tissue of origin.** Full-size 5-fold CV (3,800 samples × 19,063 genes, rank → 2,000 genes → logistic regression + temperature scaling) takes **49 s** on the CPU instance, peak 4.5 GB | Measured on te-dev with synthetic data of the real shape; the GPU rule was > ~10 min per run |
 | 2026-12-02 | Day 7–9 toolkit built ahead (`origin/evaluate.py`) and a freeze guard (`origin/freeze.py`): no MET500 prediction unless `configs/frozen.yaml` is committed **and pushed** | Puts the no-tuning-on-MET500 rule in code |
+| 2026-12-02 | Exploratory distance detector tried and **not adopted** (AUROC 0.54 vs confidence 0.72); code kept in `src/tumor_evidence/exploratory/`, outside the frozen paths | Reported as a negative result; the frozen experiment is unchanged |
 | 2026-12-02 | **Tissue-of-origin classes approved:** in scope breast (BRCA), prostate (PRAD), sarcoma (SARC), lung NSCLC (LUAD+LUSC), esophagogastric (ESCA+STAD); out of scope cholangio, bladder, melanoma. LIHC is not a class | Each has ≥ 20 MET500 patients with RNA + DNA; 74 in-scope liver biopsies for the flagship figure |
 | 2026-12-02 | **Tissue of origin is the main project; HER2 is the smaller, finished benchmark.** Shared question: when can the model make a reliable call, and when should it ask for more evidence or defer? | Bigger data, real external test |
 | 2026-12-02 | TCGA HER2 benchmark reported on **original and strict** labels; strict is the default for the demo models | Original labels cap AUC at ~0.80 |

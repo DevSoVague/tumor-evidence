@@ -40,6 +40,8 @@ N_FOLDS = 5
 N_BOOT = 1000
 SEED = 0
 GROUPS = ("cholangio", "bladder", "melanoma", "other")
+# "other" is MET500's unclassified-diagnosis group, not the whole scope=="other" set.
+GROUP_NAMES = {"other": "'other' diagnosis group"}
 MODELS_DIR = paths.REPO_ROOT / "models" / "origin"
 FROZEN_FREEZE_COMMIT = "f70165f64374f695c89ab41091d148668c8737ae"
 
@@ -140,7 +142,7 @@ def run() -> None:
     inn = scores[scores["scope"] == "in"]
     comparisons = {"out of scope (bile duct, bladder, melanoma)": scores["scope"] == "out",
                    "all not-trained (out of scope + other)": scores["scope"] != "in",
-                   **{g: scores["group"] == g for g in GROUPS}}
+                   **{GROUP_NAMES.get(g, g): scores["group"] == g for g in GROUPS}}
     rows = []
     for name, mask in comparisons.items():
         sub = pd.concat([inn, scores[mask & (scores["scope"] != "in")]])

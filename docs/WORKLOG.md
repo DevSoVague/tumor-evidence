@@ -448,3 +448,27 @@ Started: 2026-12-02 10:36 EST · Method committed: 10:37 EST (before any result)
   MET500; both scores are reported whatever the result.**
 - **Status:** exploratory and post hoc, designed after seeing the MET500 results. It cannot
   claim pre-registered status.
+
+## 2026-12-02 · Exploratory detector: run and result (negative)
+
+Started: 2026-12-02 10:37 EST · Finished: 10:43 EST
+
+- **10:37 EST (15:37:13 UTC):** first run on `te-dev`, after the method commit `7ff7b83`.
+  **15:39:39 UTC** finished (2 min 26 s, peak 3.6 GB). Both scores computed for 496 MET500
+  patients with RNA; TCGA cutoffs from 5-fold patient-level CV.
+- **10:40–10:42 EST (15:40:18–15:42:46 UTC):** re-run after one label-only change in
+  `exploratory/ood.py` (the row called "other" is MET500's unclassified-diagnosis group, 93
+  patients, not all 166 other cancers). Numbers identical; only the row label changed.
+- **Result:** out of scope (53) vs in scope (277): distance AUROC **0.541 (0.473–0.611)**,
+  confidence AUROC **0.722 (0.660–0.785)**. At 20% false alarms distance catches 6%, confidence
+  40%. At the TCGA-chosen cutoff: distance flags 55.2% of in-scope and 71.7% of out-of-scope;
+  confidence flags 74.4% and 100%. **The detector did not work; confidence is the better score.**
+  Reported as a negative result; not adopted.
+- **Frozen experiment unaffected:** `require_frozen()` still passes (freeze `f70165f`); no
+  file under `src/tumor_evidence/origin`, `configs`, `models`, `pyproject.toml` or
+  `uv.lock` changed.
+- **Not tested:** why the distance score fails. The box plot suggests in-scope metastases are
+  already as far from the TCGA classes as the untrained cancers (median ~9.2 vs ~9.4–9.6), but
+  that is a reading of the plot, not an experiment.
+- **Gaps:** I-SPY 2 and conformal prediction still not started. The Origin page explainer has
+  not been re-read in a browser.
