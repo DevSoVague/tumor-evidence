@@ -257,3 +257,40 @@ Started: 2026-12-02 02:41 EST · Finished: 2026-12-02 02:57 EST (te-dev UTC: 07:
   well below 80%, because TCGA is nearly separable.
 - **Gaps:** TCGA is too easy to calibrate deferral for metastases (thresholds near 1). The
   `fit-final` and `external` CLI actions are declared but their modules arrive on day 8.
+
+## 2026-12-02 · Day 8 (tissue of origin): freeze
+
+Started: 2026-12-02 02:57 EST · Finished: 2026-12-02 03:06 EST (te-dev UTC: 08:01–08:05)
+
+- **Commits:** `01893c4` (03:03 EST, pushed): code + models (`origin/final.py`,
+  `origin/external.py`, freeze guard extension, tests, `models/origin/*`). **Freeze commit
+  `f70165f64374f695c89ab41091d148668c8737ae`** (03:03 EST, pushed): `configs/frozen.yaml` only,
+  `code_commit: 01893c48b67dc4b164c4737494721e43461bbc84`.
+- **Order (MET500 rule):** external-test code written and tested on synthetic data only
+  (`tests/test_origin_external.py`) before the freeze. No MET500 prediction, metric or
+  label-vs-feature statistic exists before `f70165f`.
+- **Commands and times:**
+  - 08:01:44–08:02:46 UTC (62 s, peak 4.2 GB): `te origin fit-final` on te-dev. Fits RNA
+    (n=3,399 TCGA, 18,489 inputs → 5,000 genes, C=0.01, T=0.911), DNA (n=3,100, 300
+    features, C=0.01, T=1.013), RNA-without-liver (n=3,399, 18,260 inputs, T=0.905); each
+    saved model reloaded and checked to reproduce its predictions. Copied to the laptop with
+    scp; sha256 identical (rna `ac0cc8b9…`, dna `eb006317…`, rna_no_liver `f52a74f3…`).
+    Copy also in `data/processed/origin_models/` on te-dev.
+  - 03:03 EST: `uv run te origin write-frozen` on the laptop (code_commit = HEAD `01893c4`),
+    committed alone, pushed.
+  - `require_frozen()` → `f70165f…` on the laptop, and on te-dev after syncing `.git` there.
+  - `uv run pytest -q`: 99 pass (laptop and te-dev); `ruff check src tests app` clean.
+- **Frozen contents:** 5 in-scope classes, 3 out-of-scope; RNA floor rule + gene list sha256;
+  DNA 299 drivers (list sha256) + within-cohort TMB z; model hyperparameters, temperatures and
+  file hashes; deferral thresholds RNA 0.99981, DNA 0.38847, combined 0.98572 (80% TCGA
+  coverage), primary model RNA-only; analyses A1–A10 in order; liver genes (229, sha256).
+- **Freeze guard (extended, 8 tests):** refuses unless frozen.yaml is committed and pushed, no
+  file under `src/tumor_evidence/origin`, `configs`, `models`, `pyproject.toml`, `uv.lock` is
+  modified/untracked or changed between the freeze commit and HEAD, `code_commit` is an
+  ancestor that differs only by `frozen.yaml`, and every `files_sha256` entry matches.
+- **Decision (before the freeze, at the main session's request):** deferral analysis A5/A8
+  pre-registered with a threshold-free primary (risk–coverage, AURC, accuracy at 50/80/100%
+  coverage), the TCGA threshold as registered, and a secondary label-free MET500 threshold
+  (80% of in-scope answered, from confidences only). Reason: TCGA is nearly separable, so the
+  TCGA threshold (0.9998) is not expected to transfer.
+- **Gaps:** none blocking. The app and docs may change after the freeze; prediction code may not.
