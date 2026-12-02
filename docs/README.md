@@ -50,16 +50,16 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started · ✂️ cut
 | 2 | HER2 models: one calibrated logistic regression per observed set {DNA}, {DNA+RNA}, {DNA+protein}, {all} | Calibration plots, CV AUC per set | ✅ AUC/Brier/ECE in `reports/her2_benchmark.md` (ECE ≤ 0.04); reliability plot pending |
 | 3 | Reveal policies (DNA only / always RNA / always protein / all / adaptive) and cost–agreement curve | Frontier plot with bootstrap CIs, split by `her2_decided_by` | ✅ original + strict labels; frontier chart in the app |
 | 4 | CPTAC replay, Streamlit reveal page, pick the interview case | Demo case chosen; page works through port-forward | ✅ page built + smoke-tested on Brev; featured cases X11BR019, X09BR004, X09BR007; visual check through port-forward pending |
-| 5 | Tissue of origin: download TCGA pan-cancer + MET500, audit counts by type × biopsy organ × library | Class list frozen | ⬜ |
+| 5 | Tissue of origin: download TCGA pan-cancer + MET500; audit **unique patients** per candidate type with known origin, biopsy organ, usable RNA, usable DNA, and **both from the same specimen**; show exclusions and missing library metadata; spot-check joins against source files | One table you can approve classes from (~20 paired patients per in-scope type; if only RNA has coverage, RNA becomes the primary external benchmark and DNA+RNA is reported on the paired subset) | 🔄 agent running |
 
 ### Week 2: tissue of origin
 
 | Day | Work | Done when | Status |
 |---|---|---|---|
-| 6 | Harmonize TCGA + MET500 RNA (gene intersection, per-sample rank normalization), DNA features | PCA colored by cohort: the two cohorts mix | ⬜ |
-| 7–8 | DNA-only, RNA-only and combined models on TCGA CV; calibration | Internal results | ⬜ |
-| 8 | **Freeze**: write `configs/frozen.yaml` (classes, genes, model, deferral threshold) | Committed before any MET500 prediction | ⬜ |
-| 9–10 | MET500 external test: top-1/top-2, risk–coverage, by biopsy organ, out-of-scope deferral, liver-gene ablation | All result figures | ⬜ |
+| 6 | Make the comparison fair: align gene IDs, units, label definitions and assay coverage; keep *unmeasured DNA* distinct from *measured, no mutation*; DNA-only / RNA-only / combined on the **same patients**; PCA colored by cohort, primary origin and library | Reproducible feature table + exclusion summary + a check that biopsy organ, diagnosis text and sample IDs never enter the model | ⬜ |
+| 7–8 | Regularized RNA-only and DNA-only models, then combined. Split TCGA by patient; feature selection and calibration inside training folds. Deferral target picked on TCGA (e.g. answer 80% of cases), error measured on the answered cases | Held-out TCGA table: accuracy by cancer type, calibration, **paired difference combined vs. RNA-only** (the simpler model can win) | ⬜ |
+| 8 | **Freeze**: commit the class map, features, preprocessing, model or training recipe, deferral threshold, planned analyses, out-of-scope classes and liver-gene list (`configs/frozen.yaml`). Record the commit hash in the report | Someone can reproduce the exact model behind the first MET500 predictions; later changes are labeled exploratory | ⬜ |
+| 9–10 | MET500 external test: top-1/top-2, per-class counts, error vs. coverage, how often an out-of-scope cancer is confidently assigned a known class; apply the frozen threshold and report the coverage it **actually** achieves | Flagship figure: **for biopsies from the same organ (liver if the audit supports it), can the model tell different primaries apart?** With patient counts and uncertainty | ⬜ |
 | | **End of week 2: complete, honest project** | | |
 
 ### Week 3: polish (optional)
@@ -105,16 +105,26 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started · ✂️ cut
 | strict | 459 (88) | 0.92 / 0.93 / 0.86 | 0.85 → 0.86 |
 | *CPTAC (central review)* | *95 (13)* | *0.99 / 0.96 / 0.95* | *0.96 → 0.96* |
 
-- **Reading:** DNA already settles most tumors. The extra assays matter only in a small
-  DNA-uncertain group: 26 strict TCGA tumors, where adding RNA moves balanced accuracy from
-  0.60 to 0.65, with wide CIs. Even under strict labels, 24 of 88 positives show no research
-  DNA amplification. 15 of those are FISH-amplified, which points to a different tumor block
-  or region being tested, and only 9 show RNA or protein signal.
-- **Interview framing:** *"The next test matters for a small, identifiable group. Most of
-  the remaining error is in the reference label, and here is how large that ceiling is."*
-  Demo cases (CPTAC, models trained on strict TCGA): **X11BR019** (DNA 45% → protein 32%,
-  clinic negative), **X09BR004** (RNA would drop 96% → 59%; protein holds 96%; clinic
-  positive), **X09BR007** (honest miss).
+- **Correction (2026-12-02, verified on Brev):** the strict label **never relabels** a
+  tumor. All 458 tumors in both sets keep the same label; it only **drops 304 tumors**
+  whose clinical records contradict themselves. The AUC rise is about *which tumors are
+  scored*: DNA AUC is 0.92 on the kept tumors even under the original labels, and **0.68 on
+  the 304 dropped**. Caveat: the filter may favor easier cases.
+- **By clinical test (original labels, DNA-only balanced accuracy):** IHC-decided 0.75
+  (n=451), IHC+FISH 0.79 (n=121), **FISH-only 0.71 (n=190)**. FISH-decided labels are the
+  *hardest* for DNA, not the easiest. FISH is mostly ordered when IHC was equivocal, i.e.
+  borderline tumors. The circularity worry didn't show up in the data.
+- **Reveals:** the extra assays matter only in a small DNA-uncertain group: 26 strict TCGA
+  tumors, where adding RNA moves balanced accuracy from 0.60 to 0.65, with wide CIs. At the
+  selected band the adaptive policy **chose RNA every time, so it matched RNA-first**.
+- **Interview framing:** *"DNA settles most HER2 calls. The next test matters for a small
+  group you can identify, and the biggest source of disagreement is tumors whose clinical
+  record contradicts itself."* Demo cases (CPTAC, models trained on strict TCGA):
+  **X11BR019** (DNA 45% → protein 32%, clinic negative), **X09BR004** (RNA would drop
+  96% → 59%; protein holds 96%; clinic positive), **X09BR007** (honest miss).
+- **HER2 is closed as the smaller benchmark** once the replay is checked in a browser.
+  I-SPY 2 and conformal prediction stay stretch goals until tissue of origin runs from a
+  clean checkout.
 
 ## Decisions log
 
@@ -133,6 +143,7 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started · ✂️ cut
 | 2026-12-02 | Add **I-SPY 2 (GEO GSE196096 / GSE196093)** as an independent **RNA-vs-protein** check (no copy number) | Pretreatment RNA + protein + clinical HER2 for ~736 patients; not yet downloaded or verified by us |
 | 2026-12-02 | Drop **APOLLO-BRCA-1** | Copy number is controlled access |
 | 2026-12-02 | CPTAC/TCGA 2016 only if its tumors are excluded from TCGA training | Its tumors are TCGA tumors |
+| 2026-12-02 | **Tissue of origin is the main project; HER2 is the smaller, finished benchmark.** Shared question: when can the model make a reliable call, and when should it ask for more evidence or defer? | Bigger data, real external test |
 | 2026-12-02 | TCGA HER2 benchmark reported on **original and strict** labels; strict is the default for the demo models | Original labels cap AUC at ~0.80 |
 | 2026-12-02 | Headline HER2 subgroup: the **76** TCGA positives without high-level amplification (47 IHC-decided; 49 of the 76 have neutral or lost ERBB2 DNA) | Where revealing the next assay can matter; verified on Brev |
 

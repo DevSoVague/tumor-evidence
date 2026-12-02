@@ -54,8 +54,9 @@ flowchart TD
   5. Adaptive: reveal only when the DNA-only probability is uncertain, and pick whichever
      assay best resolves similar cases. Drawn as a curve across uncertainty thresholds.
 - Error bars from bootstrap; **n** printed on the plot.
-- Toggle: original / strict TCGA training labels (built). An IHC-decided / FISH-decided
-  split is planned, not built.
+- Toggle: original / strict TCGA training labels; subset selector includes IHC-only,
+  FISH-only and IHC+FISH-decided labels.
+- Reliability plot: mean predicted vs. observed HER2+ rate per model.
 - Toggle: TCGA (cross-validated) / CPTAC replay (external, mass-spec protein).
 
 ### Acceptance criteria
@@ -64,9 +65,9 @@ flowchart TD
 |---|---|---|
 | A1 | One row per tumor with DNA, RNA, protein, clinical label, label source, for TCGA and CPTAC | ✅ |
 | A2 | Audit lists usable counts and DNA/protein disagreement cases | ✅ |
-| A3 | Models for all four observed sets are calibrated (reliability plot within CI of the diagonal) | 🔄 ECE ≤ 0.04 (strict); plot pending |
-| A4 | Cost–agreement plot with 5 strategies, bootstrap CIs, split by label source | 🔄 by label set + subsets done; IHC/FISH split and app toggle not built |
-| A5 | Replay page works end to end through `brev port-forward` | 🔄 smoke-tested on Brev; visual check pending |
+| A3 | Models for all four observed sets are calibrated (reliability plot within CI of the diagonal) | ✅ ECE ≤ 0.04; reliability plot on the results tab |
+| A4 | Cost–agreement plot with 5 strategies, bootstrap CIs, split by label source | ✅ label set + IHC / FISH / IHC+FISH subsets with n |
+| A5 | Replay page works end to end through `brev port-forward` | 🔄 both reveal orders + Start over tested (AppTest on Brev); browser check pending |
 | A6 | One named demo case where revealing an assay flipped the call to match the clinic | 🔄 no strict flip at 0.5 on CPTAC; X11BR019 (45% → 32%) and X09BR004 (assay choice matters) chosen |
 | A7 | No hyperparameter or threshold chosen using CPTAC | ✅ band picked on TCGA only |
 
@@ -108,6 +109,16 @@ flowchart TD
 - **Out-of-scope test:** % of excluded cancer types flagged, at the threshold that keeps ~80% of in-scope cases.
 - **Liver-gene ablation:** liver-metastasis accuracy before and after removing genes
   expressed in normal liver.
+
+### Interview demo script
+
+1. Open **two liver biopsies with different known primaries**.
+2. For each, show the RNA-only and combined predictions and whether the **frozen policy**
+   would answer or defer.
+3. Reveal the recorded origins.
+4. Finish with the result across **every** eligible liver biopsy, with patient counts and
+   uncertainty, so a hospital reviewer gets a recognizable case and an ML reviewer can judge
+   whether the example generalizes. (Use another biopsy organ if liver numbers are too small.)
 
 ### Acceptance criteria
 

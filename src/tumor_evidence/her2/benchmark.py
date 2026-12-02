@@ -12,7 +12,8 @@ Protocol (TCGA, 5-fold stratified CV, everything fit inside the training folds):
   4. Balanced accuracy vs. mean assays revealed, with bootstrap CIs.
 CPTAC replay: refit on all TCGA, pick w on TCGA only, apply unchanged.
 
-Outputs: reports/her2_benchmark.md, reports/her2_frontier.csv, data/processed/her2_oof.parquet
+Outputs: reports/her2_benchmark.md, reports/her2_frontier.csv, reports/her2_calibration.csv,
+         data/processed/her2_oof.parquet
 """
 
 from __future__ import annotations
@@ -216,6 +217,22 @@ def expected_calibration_error(y: np.ndarray, p: np.ndarray, bins: int = 10) -> 
     return total
 
 
+def reliability(o: pd.DataFrame, bins: int = 10) -> pd.DataFrame:
+    """Reliability-plot data: per model and probability bin, mean predicted vs observed rate."""
+    rows = []
+    edges = np.linspace(0, 1, bins + 1)
+    y = o["y"].to_numpy()
+    for k in FEATURE_SETS:
+        p = o[f"p_{k}"].to_numpy()
+        which = np.clip(np.digitize(p, edges) - 1, 0, bins - 1)
+        for b in range(bins):
+            m = which == b
+            if m.any():
+                rows.append({"model": k, "bin": b, "predicted": p[m].mean(),
+                             "observed": y[m].mean(), "n": int(m.sum())})
+    return pd.DataFrame(rows)
+
+
 def pick_band(f: pd.DataFrame) -> float:
     """Smallest band where 'choose' is within 0.01 balanced accuracy of revealing everything."""
     target = f.loc[f["strategy"] == "everything", "bal_acc"].iloc[0] - 0.01
@@ -236,6 +253,11 @@ def evaluate(df: pd.DataFrame, label_set: str) -> dict:
         "HER2+ without amplification, plus all negatives": (
             (oof["y"] == 0) | (oof["dna_call"] < audit.AMPLIFIED)
         ),
+        # Which clinical test decided the (original) label. FISH is a DNA test, so DNA has a
+        # built-in advantage on FISH-decided labels.
+        "label decided by IHC only": oof["her2_decided_by"] == "IHC",
+        "label decided by FISH only": oof["her2_decided_by"] == "FISH",
+        "label decided by IHC + FISH": oof["her2_decided_by"] == "IHC+FISH",
     }
     frontiers = {name: frontier(oof, mask) for name, mask in subsets.items()}
     band = pick_band(frontiers["all usable tumors"])
@@ -266,6 +288,9 @@ def run() -> None:
         [f.assign(subset=k, label_set=r["label_set"])
          for r in results for k, f in r["frontiers"].items()]
     ).to_csv(paths.REPORTS_DIR / "her2_frontier.csv", index=False)
+    pd.concat(
+        [reliability(r["oof"]).assign(label_set=r["label_set"]) for r in results]
+    ).to_csv(paths.REPORTS_DIR / "her2_calibration.csv", index=False)
 
     text = report(results)
     (paths.REPORTS_DIR / "her2_benchmark.md").write_text(text)

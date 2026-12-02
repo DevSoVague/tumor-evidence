@@ -15,7 +15,9 @@ from tumor_evidence.her2.benchmark import pick_band
 st.set_page_config(page_title="HER2 replay", layout="wide")
 
 # Reference palette, categorical slots 1-3, plus a neutral for fixed strategies.
-BLUE, ORANGE, AQUA, NEUTRAL = "#257de0", "#f47230", "#00b894", "#8a8a8a"
+BLUE, ORANGE, AQUA, YELLOW, NEUTRAL = "#257de0", "#f47230", "#00b894", "#f2a600", "#8a8a8a"
+ASSAY_LABEL_BY_MODEL = {"D": "DNA", "DR": "DNA + RNA", "DP": "DNA + protein",
+                        "DRP": "DNA + RNA + protein"}
 FEATURED = {
     "X11BR019": "DNA amplified, model unsure; protein settles it (clinic: negative).",
     "X09BR004": "Strongly amplified; RNA would mislead, protein confirms (clinic: positive).",
@@ -80,18 +82,27 @@ with replay_tab:
     if pick in FEATURED:
         st.caption(FEATURED[pick])
 
+    # `revealed` keeps click order ("P" then "R" -> "PR"); callbacks run before the rerun, so
+    # button states and the answer toggle are already up to date when the page redraws.
     key = f"revealed::{split}::{label_set}::{pick}"
-    revealed: str = st.session_state.setdefault(key, "")
+    answer_key = f"answer::{key}"
+    st.session_state.setdefault(key, "")
+    st.session_state.setdefault(answer_key, False)
 
+    def reveal(assay: str) -> None:
+        if assay not in st.session_state[key]:
+            st.session_state[key] += assay
+
+    def start_over() -> None:
+        st.session_state[key] = ""
+        st.session_state[answer_key] = False
+
+    revealed: str = st.session_state[key]
     c1, c2, c3, c4 = st.columns(4)
-    if c1.button("Reveal RNA", disabled="R" in revealed):
-        revealed = "".join(sorted(revealed + "R", key="RP".index))
-    if c2.button("Reveal protein", disabled="P" in revealed):
-        revealed = "".join(sorted(revealed + "P", key="RP".index))
-    show_answer = c3.toggle("Show clinical answer", key=f"answer::{key}")
-    if c4.button("Start over"):
-        revealed = ""
-    st.session_state[key] = revealed
+    c1.button("Reveal RNA", disabled="R" in revealed, on_click=reveal, args=("R",))
+    c2.button("Reveal protein", disabled="P" in revealed, on_click=reveal, args=("P",))
+    show_answer = c3.toggle("Show clinical answer", key=answer_key)
+    c4.button("Start over", on_click=start_over)
 
     measures = [("DNA", "z_dna", True), ("RNA", "z_rna", "R" in revealed),
                 ("protein", "z_protein", "P" in revealed)]
@@ -102,6 +113,7 @@ with replay_tab:
 
     # Probability path: one bar per stage revealed so far, in reveal order.
     stages = [""] + ([revealed[0]] if revealed else []) + (["RP"] if len(revealed) == 2 else [])
+    current = stages[-1]  # "", "R", "P" or "RP": the model for everything seen so far
     path = pd.DataFrame({
         "stage": [ASSAY_LABEL[s] for s in stages],
         "order": range(len(stages)),
@@ -130,7 +142,7 @@ with replay_tab:
     st.info(f"Adaptive policy (band chosen on TCGA): {advice}")
 
     if show_answer:
-        call = "positive" if float(row[PROB_COLUMN[revealed or ""]]) >= 0.5 else "negative"
+        call = "positive" if float(row[PROB_COLUMN[current]]) >= 0.5 else "negative"
         truth = row["her2_status"]
         decided = row.get("her2_decided_by") or "clinical record"
         message = (f"Clinic: **{truth}** (decided by {decided}). "
@@ -175,3 +187,30 @@ with results_tab:
                "fixed strategies. Lines: adaptive policies across uncertainty bands.")
     with st.expander("Table"):
         st.dataframe(f.drop(columns=["subset", "label_set"]).round(3), hide_index=True)
+
+    # Reliability: does a predicted 30% mean 30% of those tumors are clinically positive?
+    calibration_path = paths.REPORTS_DIR / "her2_calibration.csv"
+    if calibration_path.exists():
+        st.subheader("Calibration (TCGA, out-of-fold)")
+        cal = pd.read_csv(calibration_path)
+        cal = cal[cal["label_set"] == label_set].assign(
+            model=lambda d: d["model"].map(ASSAY_LABEL_BY_MODEL))
+        model_order = list(ASSAY_LABEL_BY_MODEL.values())
+        mcolor = alt.Color("model:N", title="Model", sort=model_order,
+                           scale=alt.Scale(domain=model_order,
+                                           range=[BLUE, ORANGE, AQUA, YELLOW]))
+        axis = alt.Scale(domain=[0, 1])
+        diagonal = alt.Chart(pd.DataFrame({"v": [0, 1]})).mark_line(
+            strokeDash=[4, 4], color=NEUTRAL).encode(x=alt.X("v:Q", scale=axis),
+                                                     y=alt.Y("v:Q", scale=axis))
+        rel_line = alt.Chart(cal).mark_line(strokeWidth=2).encode(
+            x=alt.X("predicted:Q", scale=axis, title="Mean predicted P(HER2+)"),
+            y=alt.Y("observed:Q", scale=axis, title="Observed fraction HER2+"),
+            color=mcolor)
+        rel_dots = rel_line.mark_circle(size=70, opacity=1).encode(
+            tooltip=["model:N", alt.Tooltip("predicted:Q", format=".2f"),
+                     alt.Tooltip("observed:Q", format=".2f"), "n:Q"])
+        st.altair_chart((diagonal + rel_line + rel_dots).properties(height=340),
+                        width="stretch")
+        st.caption("Dashed line = perfect calibration. Bins with few tumors are noisy; "
+                   "hover a point for its n.")
