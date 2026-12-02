@@ -231,3 +231,54 @@ def paired_difference(y, proba_a, proba_b, n_boot: int = 1000, seed: int = 0):
     correct_b = proba_b.argmax(axis=1) == y
     return bootstrap_ci(lambda a, b: float(a.mean() - b.mean()), correct_a, correct_b,
                         n_boot=n_boot, seed=seed)
+
+
+# ---------------------------------------------------------------- summaries
+
+
+def reliability_bins(y: np.ndarray, proba: np.ndarray, bins: int = 10):
+    """(mean confidence, accuracy, n) per equal-width top-class confidence bin."""
+    conf = proba.max(axis=1)
+    correct = proba.argmax(axis=1) == np.asarray(y)
+    which = np.clip((conf * bins).astype(int), 0, bins - 1)
+    n = np.bincount(which, minlength=bins)
+    mean_conf = np.array([conf[which == b].mean() if n[b] else np.nan for b in range(bins)])
+    acc = np.array([correct[which == b].mean() if n[b] else np.nan for b in range(bins)])
+    return mean_conf, acc, n
+
+
+def macro_f1(y: np.ndarray, proba: np.ndarray, n_classes: int | None = None) -> float:
+    from sklearn.metrics import f1_score
+
+    labels = None if n_classes is None else list(range(n_classes))
+    return float(f1_score(np.asarray(y), proba.argmax(axis=1), labels=labels, average="macro",
+                          zero_division=0))
+
+
+def summary(y: np.ndarray, proba: np.ndarray, n_boot: int = 1000, seed: int = 0) -> dict:
+    """Top-1 / top-2 accuracy with bootstrap CIs, macro-F1, ECE (with CI), AURC, n."""
+    y = np.asarray(y)
+    if len(y) == 0:
+        return {"n": 0}
+    top2 = np.argsort(-proba, axis=1)[:, :2]
+    c1 = proba.argmax(axis=1) == y
+    c2 = (top2 == y[:, None]).any(axis=1)
+    mean = lambda a: float(a.mean())
+    return {
+        "n": len(y),
+        "top1": bootstrap_ci(mean, c1, n_boot=n_boot, seed=seed),
+        "top2": bootstrap_ci(mean, c2, n_boot=n_boot, seed=seed),
+        "macro_f1": macro_f1(y, proba, proba.shape[1]),
+        "ece": bootstrap_ci(expected_calibration_error, y, proba, n_boot=n_boot, seed=seed),
+        "aurc": aurc(y, proba),
+    }
+
+
+def fmt_ci(t, pct: bool = True) -> str:
+    """(est, lo, hi) -> '81.0% (78.2%–84.1%)' or '0.810 (0.782–0.841)'."""
+    est, lo, hi = t
+    if np.isnan(est):
+        return "-"
+    if pct:
+        return f"{est:.1%} ({lo:.1%}–{hi:.1%})"
+    return f"{est:.3f} ({lo:.3f}–{hi:.3f})"

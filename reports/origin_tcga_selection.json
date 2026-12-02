@@ -1,0 +1,108 @@
+{
+  "written_at": "2026-12-02T07:55:14+00:00",
+  "classes": [
+    "breast",
+    "prostate",
+    "sarcoma",
+    "lung_nsclc",
+    "esophagogastric"
+  ],
+  "rna": {
+    "C": 0.01,
+    "n_genes": 5000,
+    "rank": true,
+    "seed": 0
+  },
+  "dna": {
+    "C": 0.01,
+    "n_genes": null,
+    "rank": false,
+    "seed": 0
+  },
+  "rna_genes": {
+    "n": 18489,
+    "sha256": "c6ec2ea9a35897180128b05be267d568339392e0ebd21ff94eb5cef09134d491"
+  },
+  "liver_genes": {
+    "n": 229,
+    "in_rna_input": 229
+  },
+  "target_coverage": 0.8,
+  "thresholds": {
+    "rna": 0.9998109830379507,
+    "dna": 0.3884734763706065,
+    "combined": 0.9857186998287761
+  },
+  "threshold_basis": {
+    "rna": "final-recipe 5-fold OOF, all TCGA RNA samples",
+    "dna": "final-recipe 5-fold OOF, all TCGA DNA samples",
+    "combined": "late fusion of the two final-recipe OOFs, paired samples"
+  },
+  "primary_model": "rna",
+  "grid_outer_logloss": {
+    "rna": [
+      {
+        "C": 0.01,
+        "n_genes": 1000,
+        "logloss": 0.014384309107826976
+      },
+      {
+        "C": 0.01,
+        "n_genes": 2000,
+        "logloss": 0.012034370098208378
+      },
+      {
+        "C": 0.01,
+        "n_genes": 5000,
+        "logloss": 0.009566696820067113
+      },
+      {
+        "C": 0.1,
+        "n_genes": 1000,
+        "logloss": 0.011733357750208192
+      },
+      {
+        "C": 0.1,
+        "n_genes": 2000,
+        "logloss": 0.010561377387265765
+      },
+      {
+        "C": 0.1,
+        "n_genes": 5000,
+        "logloss": 0.011702512258724212
+      },
+      {
+        "C": 1.0,
+        "n_genes": 1000,
+        "logloss": 0.01010250280291668
+      },
+      {
+        "C": 1.0,
+        "n_genes": 2000,
+        "logloss": 0.010183841691815078
+      },
+      {
+        "C": 1.0,
+        "n_genes": 5000,
+        "logloss": 0.012704022596941821
+      }
+    ],
+    "dna": [
+      {
+        "C": 0.01,
+        "n_genes": null,
+        "logloss": 1.0093662252086453
+      },
+      {
+        "C": 0.1,
+        "n_genes": null,
+        "logloss": 1.0901094986961553
+      },
+      {
+        "C": 1.0,
+        "n_genes": null,
+        "logloss": 1.1788555415738529
+      }
+    ]
+  }
+}

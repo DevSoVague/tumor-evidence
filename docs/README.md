@@ -57,7 +57,7 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started · ✂️ cut
 | Day | Work | Done when | Status |
 |---|---|---|---|
 | 6 | Make the comparison fair: align gene IDs, units, label definitions and assay coverage; keep *unmeasured DNA* distinct from *measured, no mutation*; DNA-only / RNA-only / combined on the **same patients**; PCA colored by cohort, primary origin and library | Reproducible feature table + exclusion summary + a check that biopsy organ, diagnosis text and sample IDs never enter the model | ✅ `te origin features` on Brev (104 s): 3,956 samples, RNA 3,895 × 19,063, DNA 3,600 × (299 drivers + TMB); leakage check passes; `reports/origin_features.md` |
-| 7–8 | Regularized RNA-only and DNA-only models, then combined. Split TCGA by patient; feature selection and calibration inside training folds. Deferral target picked on TCGA (e.g. answer 80% of cases), error measured on the answered cases | Held-out TCGA table: accuracy by cancer type, calibration, **paired difference combined vs. RNA-only** (the simpler model can win) | ⬜ |
+| 7–8 | Regularized RNA-only and DNA-only models, then combined. Split TCGA by patient; feature selection and calibration inside training folds. Deferral target picked on TCGA (e.g. answer 80% of cases), error measured on the answered cases | Held-out TCGA table: accuracy by cancer type, calibration, **paired difference combined vs. RNA-only** (the simpler model can win) | ✅ day 7 (2026-12-02): `te origin train`, 72 s; `reports/origin_tcga.md`. RNA-only 99.7% top-1 (n=3,399), DNA-only 62.3% (n=3,100), combined 99.5% (paired n=3,043); combined − RNA −0.2% (−0.4 to 0.0) |
 | 8 | **Freeze**: commit the class map, features, preprocessing, model or training recipe, deferral threshold, planned analyses, out-of-scope classes and liver-gene list (`configs/frozen.yaml`). Record the commit hash in the report | Someone can reproduce the exact model behind the first MET500 predictions; later changes are labeled exploratory | ⬜ |
 | 9–10 | MET500 external test: top-1/top-2, per-class counts, error vs. coverage, how often an out-of-scope cancer is confidently assigned a known class; apply the frozen threshold and report the coverage it **actually** achieves | Flagship figure: **for biopsies from the same organ (liver if the audit supports it), can the model tell different primaries apart?** With patient counts and uncertainty | ⬜ |
 | | **End of week 2: complete, honest project** | | |
@@ -152,6 +152,21 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started · ✂️ cut
 - PCA (fit on TCGA, MET500 projected): MET500 sits inside the TCGA cloud (1–2% beyond the
   TCGA 99% distance); largest offset on PC4 (−0.75 to −0.92 TCGA SD).
 
+### Tissue-of-origin TCGA cross-validation (day 7, 2026-12-02, `reports/origin_tcga.md`)
+
+- 3,456 TCGA in-scope primaries (one per patient): RNA 3,399, DNA 3,100, paired 3,043.
+  5 patient-level folds; hyperparameters by nested CV (3-fold inner, log loss).
+- **RNA-only top-1 99.7% (95% CI 99.5–99.9%, n=3,399)**, DNA-only 62.3% (60.5–64.1%,
+  n=3,100; sarcoma only 19.5%), combined (late fusion) 99.5% (99.2–99.7%, paired n=3,043).
+  **Combined − RNA-only on the same 3,043 patients: −0.2% (−0.4% to 0.0%)**: DNA adds
+  nothing on TCGA, and the simpler model is the primary one.
+- Five TCGA primary tissues are easy for RNA; TCGA cannot tell us how the model behaves on
+  metastases. The 80%-coverage thresholds are extreme (RNA 0.9998, combined 0.9857) because
+  almost every TCGA case is confident and correct; **expect MET500 coverage well below 80%**
+  at these thresholds (prediction recorded before the freeze).
+- Liver genes (229, TCGA normal liver vs. 10 other TCGA normal tissues): removing them changes
+  nothing on TCGA (99.7% → 99.7%), as expected for primaries.
+
 ## Decisions log
 
 | Date | Decision | Why |
@@ -179,6 +194,10 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started · ✂️ cut
 | 2026-12-02 | **TMB is z-scored within each cohort** (mean and SD over all DNA-measured samples of that cohort: TCGA in-scope training samples; all 500 MET500 patients). Uses no labels | Different capture kits and callers make raw TMB cohort-specific |
 | 2026-12-02 | One rank transform everywhere: `evaluate.rank_within_sample` (inside `OriginModel`), applied after the floor filter and before fold-wise gene selection | `features.rank_transform` gives the same ranks; using one function avoids drift |
 | 2026-12-02 | Freeze covers code, not only `frozen.yaml`: the MET500 command is written and tested (TCGA/synthetic only) before the freeze; the guard also refuses if anything under `src/tumor_evidence/origin`, `configs`, `models`, `pyproject.toml`, `uv.lock` changed after the freeze commit, or a model file's sha256 differs | Main-session rule update; makes the no-tuning-after-freeze claim checkable |
+| 2026-12-02 | **Liver genes** = 229 genes with median log2 FPKM ≥ 3 in TCGA LIHC adjacent-normal liver (n=50) and ≥ 3 above the highest median of 10 other TCGA normal tissues (CHOL excluded: its normal is liver). Pinned in `configs/origin_liver_genes.txt` | TCGA only, data-driven, reproducible (`te origin liver-genes`); top genes are textbook hepatocyte genes (APOA2, F9, AHSG, ALB, HP) |
+| 2026-12-02 | Final recipe: RNA C=0.01, 5,000 top-variance genes; DNA C=0.01, all 300 features (lowest mean outer log loss). Early fusion **not run** | RNA grid differences are tiny (log loss 0.010–0.014); late fusion was the planned design |
+| 2026-12-02 | **Primary model for answer-or-defer = RNA-only** (pre-set rule: combined unless RNA-only has higher paired nested top-1). Combined and DNA-only are still reported with their own frozen thresholds | RNA 99.7% vs combined 99.5% on the same 3,043 patients |
+| 2026-12-02 | Deferral thresholds from the final recipe's 5-fold out-of-fold probabilities at 80% coverage: RNA 0.99981, DNA 0.38847, combined 0.98572 | Chosen on TCGA only; frozen on day 8 |
 
 ## Open questions
 

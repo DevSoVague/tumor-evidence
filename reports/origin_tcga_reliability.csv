@@ -1,0 +1,31 @@
+model,bin,mean_confidence,accuracy,n
+RNA-only,0,,,0
+RNA-only,1,,,0
+RNA-only,2,,,0
+RNA-only,3,,,0
+RNA-only,4,0.4152,1.0000,1
+RNA-only,5,0.5413,0.0000,2
+RNA-only,6,0.6967,0.3333,3
+RNA-only,7,0.7413,0.8000,5
+RNA-only,8,0.8605,0.8333,12
+RNA-only,9,0.9989,0.9991,3376
+DNA-only,0,,,0
+DNA-only,1,,,0
+DNA-only,2,0.2750,0.2908,141
+DNA-only,3,0.3547,0.3657,566
+DNA-only,4,0.4482,0.5673,594
+DNA-only,5,0.5482,0.5556,459
+DNA-only,6,0.6503,0.6404,317
+DNA-only,7,0.7491,0.7860,285
+DNA-only,8,0.8542,0.8712,295
+DNA-only,9,0.9558,0.9187,443
+combined (late fusion),0,,,0
+combined (late fusion),1,,,0
+combined (late fusion),2,,,0
+combined (late fusion),3,,,0
+combined (late fusion),4,0.4501,0.5714,7
+combined (late fusion),5,0.5492,0.6364,11
+combined (late fusion),6,0.6534,0.8824,17
+combined (late fusion),7,0.7610,0.8947,19
+combined (late fusion),8,0.8616,0.9726,73
+combined (late fusion),9,0.9907,0.9993,2916

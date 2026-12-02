@@ -210,7 +210,7 @@ flowchart TD
 Open design choices: whether "decide" should use a threshold tuned on TCGA inner folds
 instead of 0.5; whether to add the `her2_decided_by` split.
 
-## 3. Project B: tissue of origin (planned)
+## 3. Project B: tissue of origin
 
 ```mermaid
 flowchart TD
@@ -227,18 +227,22 @@ flowchart TD
     EX --> O5[liver-gene ablation]
 ```
 
-- **RNA features:** genes present in both cohorts, log-transformed, then ranked within
-  each sample (robust to pipeline differences). About 1–2k genes chosen by variance on
-  TCGA training folds only.
-- **DNA features:** 100–300 driver genes as mutated / not mutated, plus TMB, plus
-  arm-level copy number if both cohorts have it.
-- **Models:** multinomial logistic regression (baseline) and XGBoost (`device="cuda"` on a
-  GPU box), with temperature scaling.
-- **Deferral:** max calibrated probability below a threshold chosen on TCGA. Out-of-scope
-  detection compares max-probability with Mahalanobis distance in PCA space.
-- **Data sources to verify on day 5:** MET500 processed expression (UCSC Xena hub), MET500
-  mutation calls (MET500 portal), and TCGA PanCanAtlas through cBioPortal or Xena. Open
-  access is required.
+- **RNA features:** the 19,063 genes in both cohorts minus genes at the expression floor in
+  > 95% of either cohort (18,489 left), ranked within each sample (robust to pipeline
+  differences). 5,000 genes chosen by variance on TCGA training folds only (nested CV).
+- **DNA features:** 299 driver genes (Bailey 2018) as mutated / not mutated, plus TMB
+  z-scored within cohort. Unmeasured DNA is missing, never 0. Arm-level copy number not used.
+- **Models (built, `origin/modeling.py`, `origin/train.py`):** multinomial logistic regression
+  per modality with temperature scaling on an inner 20% hold-out; combined = late fusion
+  (geometric mean). XGBoost not built (LR is ~99.7% on TCGA; no GPU needed).
+- **Deferral:** max calibrated probability below a threshold chosen on TCGA (80% coverage of
+  the final recipe's out-of-fold predictions). Mahalanobis out-of-scope detection not built;
+  out-of-scope is measured as how often max-probability answers an excluded type.
+- **Freeze (`origin/freeze.py`):** `configs/frozen.yaml` + fitted models in `models/origin/`
+  with sha256; `te origin external` refuses unless the freeze commit is pushed, nothing under
+  `src/tumor_evidence/origin`, `configs`, `models`, `pyproject.toml`, `uv.lock` changed after
+  it, and every hash matches.
+- **Data sources:** see `reports/origin_audit.md` (UCSC Xena MET500 + TOIL + MC3, cBioPortal).
 
 Gotchas known in advance:
 

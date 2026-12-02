@@ -107,3 +107,21 @@ def test_paired_difference():
     bad = np.eye(2)[1 - y]
     est, lo, hi = paired_difference(y, good, bad, n_boot=200)
     assert est == 1.0 and lo == 1.0 and hi == 1.0
+
+
+def test_summary_and_reliability_bins():
+    from tumor_evidence.origin.evaluate import fmt_ci, macro_f1, reliability_bins, summary
+
+    x, y = synthetic(seed=0)
+    p = OriginModel(n_genes=20).fit(x, y).predict_proba(synthetic(seed=2)[0])
+    s = summary(y, p, n_boot=50)
+    assert s["n"] == len(y)
+    est, lo, hi = s["top1"]
+    assert lo <= est <= hi and est > 0.9
+    assert s["top2"][0] >= est
+    assert 0 <= s["ece"][0] <= 1 and 0 <= s["aurc"] <= 1
+    assert macro_f1(y, p, 3) > 0.9
+    conf, _acc, n = reliability_bins(y, p)
+    assert n.sum() == len(y) and len(conf) == 10
+    assert fmt_ci((0.5, 0.4, 0.6)) == "50.0% (40.0%–60.0%)"
+    assert summary(np.array([], int), np.zeros((0, 3))) == {"n": 0}

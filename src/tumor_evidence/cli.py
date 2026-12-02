@@ -6,6 +6,10 @@
     te her2 build|audit|all   build the one-row-per-tumor HER2 table, then audit it
     te origin audit           tissue of origin: MET500 + TCGA counts -> reports/origin_audit.md
     te origin features        TCGA + MET500 metadata / RNA / DNA tables -> data/processed/origin_*
+    te origin liver-genes     liver-gene list for the ablation, TCGA normals only -> configs/
+    te origin train           day 7: TCGA-only nested CV -> reports/origin_tcga.md
+    te origin fit-final       day 8: fit the frozen recipe on all TCGA -> models/origin/
+    te origin external        days 9-10: frozen models on MET500 (refuses unless frozen)
 
 Only the stdlib and `accel` are imported at module level: GPU acceleration has to be
 switched on before pandas or scikit-learn load.
@@ -38,7 +42,9 @@ def main(argv: list[str] | None = None) -> int:
     her2_p.add_argument("action", choices=["build", "audit", "all", "benchmark"])
     her2_p.add_argument("--cohorts", nargs="*", help="cohort names (default: all)")
     origin_p = sub.add_parser("origin", help="tissue-of-origin project")
-    origin_p.add_argument("action", choices=["audit", "features"])
+    origin_p.add_argument(
+        "action", choices=["audit", "features", "liver-genes", "train", "fit-final", "external"]
+    )
     args = parser.parse_args(argv)
 
     status = accel.enable(args.accel)
@@ -65,14 +71,11 @@ def main(argv: list[str] | None = None) -> int:
             benchmark.run()
         return 0
     if args.command == "origin":
-        if args.action == "audit":
-            from tumor_evidence.origin import audit as origin_audit
+        import importlib
 
-            origin_audit.run()
-        else:
-            from tumor_evidence.origin import features
-
-            features.run()
+        module = {"audit": "audit", "features": "features", "liver-genes": "liver",
+                  "train": "train", "fit-final": "final", "external": "external"}[args.action]
+        importlib.import_module(f"tumor_evidence.origin.{module}").run()
         return 0
     parser.error(f"unknown command {args.command}")
     return 2
