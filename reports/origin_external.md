@@ -2,7 +2,7 @@
 
 **Freeze commit:** `f70165f64374f695c89ab41091d148668c8737ae` · **code_commit:** `01893c48b67dc4b164c4737494721e43461bbc84` · frozen at 2026-12-02T08:03:37+00:00
 
-Generated 2026-12-02 08:04 UTC by `te origin external`, which refuses to run unless the freeze guard passes (config committed and pushed, no prediction code, config or model changed after the freeze commit, every model file matching its sha256). Models, features and thresholds are exactly those in `configs/frozen.yaml`; nothing was tuned on MET500. Analyses A1–A10 are the planned ones, in the frozen order; anything else is marked EXPLORATORY.
+Generated 2026-12-02 16:39 UTC by `te origin external`, which refuses to run unless the freeze guard passes (config committed and pushed, no prediction code, config or model changed after the freeze commit, every model file matching its sha256). Models, features and thresholds are exactly those in `configs/frozen.yaml`; nothing was tuned on MET500. Analyses A1–A10 are the planned ones, in the frozen order; anything else is marked EXPLORATORY.
 
 ## Summary
 

@@ -125,3 +125,10 @@ app/Home.py                 Streamlit (port 8501)
 app/pages/1_HER2_replay.py  HER2 replay page
 scripts/brev_setup.sh       one-shot setup on a Brev instance
 ```
+
+## License
+
+Code: [Apache License 2.0](LICENSE). Raw data are not redistributed: they are downloaded
+from their public sources (TCGA and CPTAC via cBioPortal and UCSC Xena, MET500 via cBioPortal and
+UCSC Xena, I-SPY 2 via NCBI GEO), and each keeps its own terms of use. The repository holds only derived results (counts,
+per-sample predictions and scores keyed by public sample IDs).

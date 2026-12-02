@@ -555,3 +555,37 @@ Started: 2026-12-02 11:10 EST · Finished: 11:34 EST
   (54d1c12). Code is synced with rsync, so the files are current but the git pointer was not.
 - **Not committed (not mine):** concurrent edits to `app/`, `.streamlit/config.toml` and a new
   `src/tumor_evidence/demo_ui.py` (about 580 changed lines) by another tool; left untouched.
+
+## 2026-12-02 · Author email hidden, history rewritten, Apache-2.0, repo made public
+
+Started: 2026-12-02 11:36 EST · Finished: 11:40 EST
+
+- **User decision:** make the repo public. Hide the personal email first, and license the code
+  under Apache-2.0.
+- **Pre-publication scan of the full history:** no tokens or keys, no raw-data files, nothing
+  controlled-access; largest tracked file 600 KB. The only personal item was the author email.
+- **History rewrite (`git filter-branch`, in a scratch clone):** author and committer email of
+  all 29 commits set to the GitHub no-reply address. Dates are unchanged. Every old commit hash
+  cited in files or commit messages was mapped to its new hash (53 lines in 16 files, all hash
+  swaps). **All commit hashes changed.** Key mapping:
+  - freeze `98a2823` → **`f70165f`**
+  - code_commit `fcb17cd` → **`01893c4`**
+  - MET500 results `5687916` → `d219874`
+  - detector plan `703e16a` → `7ff7b83`
+  - fix plan `122c0af` → `e4ea3d8`
+
+  Older entries above that cite the old hashes were rewritten by the mapping, so they read with
+  the new hashes.
+- **Checks before pushing:** no old email left; no stale hash cited; `frozen.yaml` code_commit =
+  `01893c4`; freeze guard passes (`f70165f`); order preserved (freeze 03:03:40 EST, MET500
+  report 03:05:08).
+- **Force-pushed** over `fa758c8` → `ec75c75` (`--force-with-lease`). The local folder was moved
+  onto the new history without touching other uncommitted edits. Repo-local `user.email` is now
+  the no-reply address.
+- **Regenerated** `reports/origin_external.md` and `origin_met500_predictions.parquet` (they
+  record the freeze hash), running `te origin external` through the guard on a fresh clone,
+  16:39:15–16:39:32 UTC. **Numbers identical**; only the recorded hash changed.
+- **License:** Apache-2.0 (`LICENSE`), with a README note that raw data stay with their public
+  sources and the repo holds only derived results.
+- The earlier clean-clone reproduce (old hashes) is superseded; a final one runs on the public
+  repo (next entry).
