@@ -589,3 +589,21 @@ Started: 2026-12-02 11:36 EST · Finished: 11:40 EST
   sources and the repo holds only derived results.
 - The earlier clean-clone reproduce (old hashes) is superseded; a final one runs on the public
   repo (next entry).
+
+## 2026-12-02 · Final check: full reproduce from the public repo passes
+
+Started: 16:40 UTC (11:40 EST) · Finished: 16:54:50 UTC (11:54 EST)
+
+- **Anonymous `git clone https://github.com/DevSoVague/tumor-evidence.git`** (no credentials) at
+  `17b8657` on `te-dev`, empty data directory, `TE_DATA_DIR=/tmp/repro-data bash scripts/reproduce.sh`.
+- Re-downloaded every input from public sources. Rebuilt HER2, the tissue-of-origin features and
+  TCGA training. Ran the **frozen MET500 test through the freeze guard** (`f70165f`), then the
+  I-SPY 2, detector, diagnosis, fix and conformal analyses. 124 tests passed.
+- **All 23 committed reports, CSVs and JSONs MATCH** HEAD apart from timestamps and runtimes. The
+  frozen MET500 predictions (500 patients) match. TCGA selection matches its frozen copy
+  apart from its timestamp. **Done in 14 min. Everything reproduces.**
+- GitHub detects the license as Apache-2.0.
+- Earlier attempts, for the record: the first clean-clone run (old hashes, 16:18 UTC) was refused at
+  the MET500 step because training rewrote the frozen selection file's timestamp; the script was
+  fixed. A relaunch at about 16:40 UTC failed to start (a `pkill -f` pattern matched its own shell)
+  and was redone.
