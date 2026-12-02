@@ -1,7 +1,7 @@
 # Same targets on the laptop and on the Brev instance.
 UV ?= uv
 
-.PHONY: setup setup-gpu doctor data her2 app test lint
+.PHONY: setup setup-gpu doctor data her2 app test lint reproduce
 
 setup:            ## CPU environment (laptop, or a Brev CPU instance)
 	$(UV) sync --locked
@@ -27,3 +27,6 @@ test:
 
 lint:
 	$(UV) run ruff check src tests app
+
+reproduce:        ## rebuild every result from public data and compare with git HEAD (~15 min, Brev)
+	bash scripts/reproduce.sh
