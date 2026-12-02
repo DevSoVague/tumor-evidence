@@ -2,7 +2,7 @@
 
 **Status: exploratory, post hoc.** Added after the HER2 benchmark was finished, as an
 independent third cohort. Nothing here changes `reports/her2_benchmark.md` or any frozen
-path. Generated 2026-12-02 15:53 UTC by `python -m tumor_evidence.exploratory.ispy2` (36 s).
+path. Generated 2026-12-02 16:23 UTC by `python -m tumor_evidence.exploratory.ispy2` (37 s).
 I-SPY 2 has no copy-number data, so only RNA vs protein can be tested.
 
 ## Result in brief
@@ -92,6 +92,8 @@ Calls in this group (rows: RNA-only call; columns: RNA + protein call):
 |---|---|---|
 | RNA says + | 23 | 11 |
 | RNA says - | 5 | 80 |
+
+Of the 16 calls that changed in this group (n=119), adding protein turned **10 wrong calls into right ones** and **6 right calls into wrong ones**. Across all 736 patients: 18 calls changed, 12 fixed, 6 broken.
 
 ## 3. Comparison with the HER2 benchmark cohorts
 

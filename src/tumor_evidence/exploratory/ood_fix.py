@@ -58,6 +58,7 @@ from tumor_evidence.exploratory.ood import (
     Detector,
     _md,
     auroc_ci,
+    read_note,
     tpr_at_fpr,
 )
 from tumor_evidence.origin.evaluate import bootstrap_ci
@@ -318,7 +319,9 @@ Status: exploratory, post hoc (designed after the frozen MET500 results; freeze 
 
 Generated {started:%Y-%m-%d %H:%M} UTC by `python -m tumor_evidence.exploratory.ood_fix`
 ({seconds:.0f} s on te-dev). Candidates and settings were committed before this run in
-`reports/origin_exploratory_ood_fix_plan.md`; see that file for the commit.
+`reports/origin_exploratory_ood_fix_plan.md`; plan commit `e4ea3d8`, pushed 2026-12-02 10:55:55 EST; the first run started 15:57:39 UTC
+(10:57:39 EST). Since that commit `ood_fix.py` changed only in a plot legend and in reading the
+hand-written notes from `reports/notes/`; every number is unchanged.
 
 ## Question
 
@@ -356,6 +359,10 @@ confidence.
 {conf["auc"][0]:.3f}; difference {b["diff"][0]:+.3f} ({b["diff"][1]:+.3f} to {b["diff"][2]:+.3f}).
 It was picked as the highest of five scores on the same {b["n_in"] + b["n_out"]} cases it is evaluated on, so
 its AUROC is optimistic (winner's curse). {verdict} It needs a fresh cohort before any claim.
+
+## What the numbers say (written by hand after the run)
+
+{read_note("origin_exploratory_ood_fix_numbers.md")}
 
 ## How to read this
 

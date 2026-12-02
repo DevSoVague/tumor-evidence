@@ -269,6 +269,27 @@ def paired_ba_diff(y, p_a, p_b, n_boot: int = N_BOOT):
                         np.asarray(y), a, b, n_boot=n_boot, seed=SEED)
 
 
+def changed_calls(y, p_before, p_after, mask=None) -> dict:
+    """Calls (at 0.5) that change when protein is added: how many went wrong->right vs right->wrong."""
+    y = np.asarray(y)
+    a = (np.asarray(p_before) >= 0.5).astype(int)
+    b = (np.asarray(p_after) >= 0.5).astype(int)
+    m = np.ones(len(y), bool) if mask is None else np.asarray(mask, bool)
+    ch = m & (a != b)
+    return {"n": int(m.sum()), "changed": int(ch.sum()),
+            "fixed": int((ch & (a != y) & (b == y)).sum()),
+            "broke": int((ch & (a == y) & (b != y)).sum())}
+
+
+def changed_calls_note(y, p_before, p_after, unc) -> str:
+    u = changed_calls(y, p_before, p_after, unc)
+    a = changed_calls(y, p_before, p_after)
+    return (f"Of the {u['changed']} calls that changed in this group (n={u['n']}), adding protein "
+            f"turned **{u['fixed']} wrong calls into right ones** and **{u['broke']} right calls "
+            f"into wrong ones**. Across all {a['n']} patients: {a['changed']} calls changed, "
+            f"{a['fixed']} fixed, {a['broke']} broken.")
+
+
 def cross_validated(t: pd.DataFrame) -> pd.DataFrame:
     """Out-of-fold P(HER2+) per model; one row per patient, so folds are patient-level."""
     out = pd.DataFrame(index=t.index)
@@ -361,6 +382,8 @@ def run() -> None:
                   name="RNA only"),
         pd.Series(np.where(oof["RNA + protein"].to_numpy()[unc] >= 0.5, "+", "-"),
                   name="RNA + protein"))
+    flip_note = changed_calls_note(y, oof["RNA only"].to_numpy(), oof["RNA + protein"].to_numpy(),
+                                   unc)
 
     # 3. Reference cohorts.
     ref, ref_note = reference_rows()
@@ -368,7 +391,7 @@ def run() -> None:
     out = paths.REPORTS_DIR
     _figure(t, plt, out / "her2_ispy2.png")
     text = _report(counts, auc_rna, auc_prot, diff, phospho, all_rows, d_auc_cv, d_ba_all,
-                   unc_rows, d_ba_unc, flips, ref, ref_note, t, time.time() - t0)
+                   unc_rows, d_ba_unc, flips, ref, ref_note, t, time.time() - t0, flip_note)
     (out / "her2_ispy2.md").write_text(text)
     print(text)
 
@@ -416,7 +439,7 @@ def _md(df: pd.DataFrame) -> str:
 
 
 def _report(counts, auc_rna, auc_prot, diff, phospho, all_rows, d_auc_cv, d_ba_all, unc_rows,
-            d_ba_unc, flips, ref, ref_note, t, seconds) -> str:
+            d_ba_unc, flips, ref, ref_note, t, seconds, flip_note="") -> str:
     stamp = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
     n, npos = counts["all_three"], counts["her2_positive"]
     hr = t["hr"]
@@ -515,6 +538,8 @@ than the AUC column.
 Calls in this group (rows: RNA-only call; columns: RNA + protein call):
 
 {_md(flips.reset_index())}
+
+{flip_note}
 
 ## 3. Comparison with the HER2 benchmark cohorts
 

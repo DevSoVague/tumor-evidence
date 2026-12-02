@@ -105,3 +105,13 @@ def test_paired_auc_difference_sign_and_cv_shapes():
     assert list(oof.columns) == list(ispy2.MODELS) and oof.notna().all().all()
     rows = ispy2.model_rows(y, oof)
     assert list(rows["model"]) == list(ispy2.MODELS)
+
+
+def test_changed_calls_counts_fixed_and_broken():
+    from tumor_evidence.exploratory.ispy2 import changed_calls
+    y = [1, 1, 0, 0, 1]
+    before = [0.4, 0.6, 0.6, 0.4, 0.7]   # calls: 0 1 1 0 1
+    after = [0.6, 0.4, 0.4, 0.4, 0.7]    # calls: 1 0 0 0 1
+    c = changed_calls(y, before, after)
+    assert c == {"n": 5, "changed": 3, "fixed": 2, "broke": 1}
+    assert changed_calls(y, before, after, [True, False, False, True, True])["changed"] == 1

@@ -518,3 +518,40 @@ Started: 2026-12-02 10:46 EST · Agent finished: 11:05 EST · Reviewed and commi
   `te-dev` gave identical numbers; only the runtime line differed. 121 pytest pass, ruff
   clean. `require_frozen()` still passes (freeze `f70165f`).
 - **Not tested:** the nearest/2nd-nearest distance ratio (AUROC 0.75), found after the fact.
+
+## 2026-12-02 · Corrections from an outside review; README results; reproduce script
+
+Started: 2026-12-02 11:10 EST · Finished: 11:34 EST
+
+- **Conformal cutoff off by one (bug, now fixed).** `conformal_quantile` took numpy's
+  "higher" quantile at level k/n instead of the k-th smallest score, k = ⌈(n+1)(1−α)⌉. That is
+  one rank too high for most n (92nd of 100 instead of 91st), so sets were slightly too large.
+  Fixed, with a regression test for the exact rank. Re-run 16:21:11–16:21:16 UTC.
+  **Corrected results:** MET500 cross-conformal LAC covers 91.0% (252/277) with mean **1.32**
+  origins (was 1.36). Liver 82.4% (61/74). Coverage percentages are unchanged.
+- **Added comparison:** always returning the top 2 origins covers 91.3% (253/277; liver 86.5%).
+  Conformal's only gain is shorter lists (1.32 vs 2), and it needs labelled metastases.
+- **Correction to the 11:07 entry:** it said organ, liver admixture and library "are not the
+  cause". The checks found **little evidence** that they explain the failure; they are small and
+  indirect and do not rule these factors out. Reworded in the plan, REPORT.md and the diagnosis
+  report.
+- **I-SPY 2, made concrete:** among the 119 RNA-uncertain tumors, adding protein changed 16
+  calls: **10 wrong → right, 6 right → wrong** (all 736: 18 changed, 12 fixed, 6 broken).
+  Computed on `te-dev` and written into the report by code (`changed_calls`, with a test).
+  Re-run 16:22:35–16:23:14 UTC.
+- **Hand-written conclusions moved into `reports/notes/`.** The diagnosis and fix reports
+  had conclusions pasted in by hand, so a re-run could not reproduce them. The generators now
+  read the notes files. Plan-commit provenance (`e4ea3d8`, 10:55:55 EST) is now written by the
+  code. Re-run 16:30:11–16:33:25 UTC; numbers unchanged.
+- **New:** `docs/REPORT.md` (full results and limitations, plain markdown); a README "Results at
+  a glance" table; `scripts/reproduce.sh` / `make reproduce` (`1cb1abe`).
+- **First clean-clone reproduce (16:18–16:26 UTC, fresh clone, empty data dir): FAILED at the
+  MET500 step.** `te origin train` rewrites `reports/origin_tcga_selection.json`, a frozen
+  input; only its `written_at` timestamp differed, and the freeze guard correctly refused. Every
+  report up to that point matched apart from timestamps and runtimes. Fixed: the script now
+  checks that file against the frozen copy (ignoring the timestamp) and restores it before the
+  guarded step. The normaliser was also made to work with macOS sed (no `\b`).
+- **`te-dev` "older commit":** the workspace there carries a stale `.git` from an early sync
+  (54d1c12). Code is synced with rsync, so the files are current but the git pointer was not.
+- **Not committed (not mine):** concurrent edits to `app/`, `.streamlit/config.toml` and a new
+  `src/tumor_evidence/demo_ui.py` (about 580 changed lines) by another tool; left untouched.

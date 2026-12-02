@@ -21,6 +21,14 @@ command -v uv >/dev/null || { echo "uv not found: curl -LsSf https://astral.sh/u
 log() { printf '\n[%s] %s\n' "$(date '+%H:%M:%S')" "$*"; }
 run() { log "$*"; "$@"; }
 start=$(date +%s)
+fail=0
+normalise() {  # drop run-specific timestamps, runtimes and memory figures
+  sed -E -e 's/Generated [0-9]{4}-[0-9]{2}-[0-9]{2}[ T][0-9:]+( UTC)?/Generated <time>/g' \
+         -e 's/"written_at": "[^"]*"/"written_at": "<time>"/g' \
+         -e 's/[0-9]+ min [0-9]+ s([^A-Za-z0-9_]|$)/<runtime>\1/g' \
+         -e 's/[0-9]+(\.[0-9]+)? ?s([^A-Za-z0-9_]|$)/<runtime>\2/g' \
+         -e 's/peak RSS [0-9]+ MB/peak RSS <mem>/g'
+}
 
 run uv sync --locked
 # HER2
@@ -32,6 +40,16 @@ run uv run te fetch origin
 run uv run te origin audit
 run uv run te origin features
 run uv run te origin train
+# `train` rewrites reports/origin_tcga_selection.json, a FROZEN input (its sha256 is in
+# configs/frozen.yaml). Check it matches the frozen copy apart from its timestamp, then restore
+# the committed file so the freeze guard sees exactly what was frozen.
+if diff -q <(git show HEAD:reports/origin_tcga_selection.json | normalise) \
+           <(normalise < reports/origin_tcga_selection.json) >/dev/null; then
+  echo "  MATCH  reports/origin_tcga_selection.json (apart from its timestamp)"
+else
+  echo "  DIFF   reports/origin_tcga_selection.json: TCGA selection no longer matches the freeze"; fail=1
+fi
+git checkout -- reports/origin_tcga_selection.json
 run uv run te origin external          # frozen test: refuses unless the freeze guard passes
 # Exploratory (post hoc, outside the frozen paths)
 run uv run python -m tumor_evidence.exploratory.ispy2 fetch
@@ -43,12 +61,6 @@ run uv run python -m tumor_evidence.exploratory.conformal
 run uv run pytest -q
 
 log "Comparing regenerated reports with git HEAD"
-normalise() {  # drop run-specific timestamps and runtimes
-  sed -E -e 's/Generated [0-9]{4}-[0-9]{2}-[0-9]{2}[ T][0-9:]+( UTC)?/Generated <time>/g' \
-         -e 's/\(([0-9.]+ ?s|[0-9]+ min [0-9]+ s)( on te-dev)?\)/(<runtime>)/g' \
-         -e 's/[0-9.]+ s on te-dev/<runtime> on te-dev/g'
-}
-fail=0
 for f in $(git ls-files 'reports/*.md' 'reports/*.csv' 'reports/*.json'); do
   if diff -q <(git show "HEAD:$f" | normalise) <(normalise < "$f") >/dev/null; then
     echo "  MATCH  $f"

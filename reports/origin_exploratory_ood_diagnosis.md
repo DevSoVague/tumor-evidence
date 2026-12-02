@@ -2,12 +2,10 @@
 
 Status: exploratory, post hoc (designed after the frozen MET500 results; freeze f70165f unchanged)
 
-Generated 2026-12-02 16:00 UTC by `python -m tumor_evidence.exploratory.ood_diagnosis`
+Generated 2026-12-02 16:30 UTC by `python -m tumor_evidence.exploratory.ood_diagnosis`
 on te-dev (67 s: load 10 s, TCGA 5-fold CV 24 s). The four checks were
-specified before this run: they are listed in the plan file committed in `e4ea3d8` (pushed
-10:55:55 EST). This module itself is not committed yet (left for review). Nothing is fit on
-MET500. First run 15:56 UTC; this file is from a rerun at 16:00 UTC after a plotting-only change
-(deprecated `vert=` argument), and every number was identical.
+specified before the first run: they are listed in the plan file committed in `e4ea3d8`
+(pushed 2026-12-02 10:55:55 EST; first run 15:56 UTC = 10:56 EST). Nothing is fit on MET500.
 
 **Distance** = Mahalanobis distance to the nearest of the five TCGA class centres in PCA-50 of
 the frozen RNA model's space (pooled Ledoit-Wolf covariance), exactly as in `ood.py`. MET500
@@ -157,7 +155,8 @@ Written by hand after reading the tables above. It claims only what they show.
    in being nearly as close to a second class (d1/d2 0.92-0.93 vs 0.68 in scope). Nearest-class
    distance cannot see that, while a margin-type score can (d1/d2 AUROC 0.751 descriptively;
    confidence 0.722). Melanoma is the exception: close to sarcoma only (d1/d2 0.71).
-3. **Biopsy organ, liver admixture and library do not explain it (H2, not supported).** In-scope
+3. **Little evidence that biopsy organ, liver admixture or library explain it (H2, not
+   supported).** These checks are small and indirect, so they do not rule these factors out. In-scope
    liver biopsies are not further than other organs (-0.29, -0.81 to 0.18). The liver-tissue
    score does not track distance (rho 0.05, -0.06 to 0.17; within liver 0.15, -0.11 to 0.40).
    Capture and polyA do not differ (-0.15, -0.67 to 0.59). Comparing within the same organ does

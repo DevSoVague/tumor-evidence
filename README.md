@@ -6,13 +6,32 @@ codebase:
 1. **HER2: which test would you run next?** A breast tumor's DNA result for HER2 is
    ambiguous. Would RNA or protein resolve it? Replays real tumors one assay at a time and
    scores reveal strategies by agreement with the clinical HER2 result vs. assays used.
-2. **Tissue of origin with deferral** *(next)*. Predict where a metastasis started from DNA
+2. **Tissue of origin with deferral.** Predict where a metastasis started from DNA
    and RNA (train on TCGA primaries, test on MET500 metastases), or flag it for review.
 
 Built to run on **NVIDIA Brev** (currently a CPU instance, `te-dev`; GPU optional) and on a laptop.
 
 **Plan, status and decisions: [docs/README.md](docs/README.md)** (the ground truth) ·
 [Functional spec](docs/FSD.md) · [Technical spec](docs/TSD.md)
+
+## Results at a glance
+
+Full results and limitations: **[docs/REPORT.md](docs/REPORT.md)**. 95% CIs from bootstrap
+resamples of patients.
+
+| Question | Result |
+|---|---|
+| HER2: does a second assay change the call? | Mostly no. DNA settles most tumors; RNA helps only a small DNA-uncertain group (26 tumors: balanced accuracy 0.60 → 0.65, wide CI). The TCGA clinical label is the main ceiling |
+| HER2: RNA or protein? (I-SPY 2, 736 patients) | About equal: AUC 0.93 vs 0.95, paired difference +0.01 (−0.003 to +0.03). Where RNA was uncertain (119), adding protein fixed 10 calls and broke 6 |
+| Tissue of origin, TCGA primaries (5-fold CV) | RNA 99.7% top-1 (n=3,399) |
+| Tissue of origin, MET500 metastases (frozen test, `f70165f`) | RNA **84.8%** top-1 (80.9–88.8, n=277), top-2 91.3%; DNA adds nothing |
+| Liver biopsies | **71.6%** (60.8–82.4, n=74); removing liver genes does not help |
+| Answer only the most confident 80% | 91.9% correct (n=222) |
+| Flag untrained cancer types | Not solved: confidence AUROC 0.72; a distance detector and 4 pre-registered fixes did not beat it |
+| Conformal sets (target 90%) | 90% on TCGA, **4%** on metastases when calibrated on TCGA, 91% when calibrated on metastases (1.32 origins per list; always returning the top 2 covers 91.3%) |
+
+Reproduce everything from public data: `make reproduce` (about 15 min; see
+[docs/REPORT.md](docs/REPORT.md#5-reproducing)).
 
 ## Quickstart on Brev
 

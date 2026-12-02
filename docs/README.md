@@ -211,7 +211,7 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started · ✂️ cut
   measures metastasis-ness (TCGA vs MET500 in-scope AUROC 0.91). Untrained cancers sit
   **between** two trained classes (bile duct ↔ esophagogastric, bladder ↔ lung, melanoma ↔
   sarcoma), not farther out, so a nearest-class distance can't see them. Organ, liver
-  admixture and library did **not** explain it.
+  admixture and library showed little evidence of explaining it (small, indirect checks; not ruled out).
 - **Fixes (plan committed `e4ea3d8` at 10:55:55 EST, before any run):** none beats confidence
   (AUROC 0.72). Max-logit 0.70, energy 0.69, relative Mahalanobis 0.58, kNN 0.60. Calibrating
   on labelled metastases (cross-fitted) gives 0.68 out-of-scope / **0.71** all-untrained vs 0.68,
@@ -221,7 +221,7 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started · ✂️ cut
 - **Conformal sets (α = 0.10):** on TCGA held-out, coverage is 89.9% (LAC) / 90.0% (APS) as
   designed. On metastases, **calibrated on TCGA, the guarantee breaks:** LAC coverage 4.3%
   (95.7% empty sets); APS covers 97.8% only by returning 4 of 5 classes. **Calibrated on
-  metastases (cross-conformal), coverage returns to 91.0%** (LAC, mean set size 1.36; liver
+  metastases (cross-conformal), coverage returns to 91.0%** (LAC, mean set size 1.32 after the 2026-12-02 cutoff fix, was 1.36; always-top-2 covers 91.3% at size 2; liver
   82.4% still below target). No empty-set "none of these" signal for untrained cases (0 of 219).
 - **Interview point:** a model calibrated on primaries is overconfident on metastases. A
   small labelled set of metastases restores honest uncertainty, but nothing here reliably

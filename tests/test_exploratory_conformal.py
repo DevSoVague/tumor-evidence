@@ -69,3 +69,21 @@ def test_cross_conformal_coverage_and_extra_rows():
     assert len(qs) == 5
     assert 0.87 <= covered(sets, y).mean() <= 0.94
     assert ex_sets.shape == (50, 5)
+
+
+def test_conformal_quantile_exact_rank_regression():
+    """k-th smallest score with k = ceil((n+1)(1-alpha)); the first version was one rank high."""
+    from tumor_evidence.exploratory.conformal import conformal_quantile
+    s = np.arange(1, 101, dtype=float)[::-1]  # 100 scores, unsorted on purpose
+    assert conformal_quantile(s, 0.10) == 91.0  # k = ceil(101 * 0.9) = 91 (old code gave 92)
+    assert conformal_quantile(np.arange(1, 10, dtype=float), 0.10) == 9.0  # k = ceil(9.0) = 9
+    assert conformal_quantile(np.arange(1, 21, dtype=float), 0.05) == 20.0  # k = ceil(19.95)
+    assert conformal_quantile(np.arange(1, 20, dtype=float), 0.05) == 19.0  # k = ceil(19.0)
+
+
+def test_topk_sets():
+    from tumor_evidence.exploratory.conformal import topk_sets
+    p = np.array([[0.1, 0.6, 0.3], [0.5, 0.2, 0.3]])
+    assert topk_sets(p, 1).tolist() == [[False, True, False], [True, False, False]]
+    assert topk_sets(p, 2).sum(axis=1).tolist() == [2, 2]
+    assert topk_sets(p, 2)[0, 2] and topk_sets(p, 2)[1, 2]

@@ -2,13 +2,11 @@
 
 Status: exploratory, post hoc (designed after the frozen MET500 results; freeze f70165f unchanged)
 
-Generated 2026-12-02 16:02 UTC by `python -m tumor_evidence.exploratory.ood_fix`
-(121 s on te-dev). Candidates and settings were committed before this run in
-`reports/origin_exploratory_ood_fix_plan.md`, plan commit `e4ea3d8` (pushed 2026-12-02
-10:55:55 EST; first run started 15:57:39 UTC = 10:57:39 EST). This file is from a rerun at 16:02
-UTC after one plotting-only change (legend moved off the data), which is the only change to
-`ood_fix.py` since the plan commit and is not yet committed. Every number was identical between
-the two runs.
+Generated 2026-12-02 16:31 UTC by `python -m tumor_evidence.exploratory.ood_fix`
+(122 s on te-dev). Candidates and settings were committed before this run in
+`reports/origin_exploratory_ood_fix_plan.md`; plan commit `e4ea3d8`, pushed 2026-12-02 10:55:55 EST; the first run started 15:57:39 UTC
+(10:57:39 EST). Since that commit `ood_fix.py` changed only in a plot legend and in reading the
+hand-written notes from `reports/notes/`; every number is unchanged.
 
 ## Question
 

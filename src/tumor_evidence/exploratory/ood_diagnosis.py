@@ -43,6 +43,7 @@ from tumor_evidence.exploratory.ood import (
     _md,
     auroc_ci,
     embed,
+    read_note,
 )
 from tumor_evidence.exploratory.ood_fix import GREY, PALETTE, mahalanobis_sq
 from tumor_evidence.origin import modeling
@@ -410,7 +411,8 @@ Status: exploratory, post hoc (designed after the frozen MET500 results; freeze 
 
 Generated {started:%Y-%m-%d %H:%M} UTC by `python -m tumor_evidence.exploratory.ood_diagnosis`
 on te-dev ({seconds:.0f} s: load {t_load:.0f} s, TCGA 5-fold CV {t_cv:.0f} s). The four checks were
-specified before this run (module docstring, plan commit); nothing is fit on MET500.
+specified before the first run: they are listed in the plan file committed in `e4ea3d8`
+(pushed 2026-12-02 10:55:55 EST; first run 15:56 UTC = 10:56 EST). Nothing is fit on MET500.
 
 **Distance** = Mahalanobis distance to the nearest of the five TCGA class centres in PCA-50 of
 the frozen RNA model's space (pooled Ledoit-Wolf covariance), exactly as in `ood.py`. MET500
@@ -493,7 +495,7 @@ Descriptive only (not a candidate): AUROC of d1/d2 for out of scope vs in scope
 
 ## Why it failed
 
-(Conclusion written by hand after reading the tables above; see below.)
+{read_note("origin_exploratory_ood_diagnosis_why.md")}
 
 ## How to read this
 

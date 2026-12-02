@@ -69,6 +69,12 @@ class Detector:
         return np.sqrt(np.clip(d2.min(axis=1), 0, None))
 
 
+def read_note(name: str) -> str:
+    """Hand-written interpretation kept in reports/notes/, so regenerated reports include it."""
+    path = paths.REPORTS_DIR / "notes" / name
+    return path.read_text().strip() if path.exists() else "(not written yet)"
+
+
 def embed(model: OriginModel, x: np.ndarray) -> np.ndarray:
     """The classifier's own view of a sample: ranks -> chosen genes -> standardised."""
     return model.scaler_.transform(model._prep(x)[:, model.genes_])

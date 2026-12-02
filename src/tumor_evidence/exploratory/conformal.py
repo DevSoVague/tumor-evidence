@@ -3,8 +3,11 @@ the primary -> metastasis shift.
 
 Settings (fixed before the first run, listed in reports/origin_exploratory_ood_fix_plan.md):
   * Split conformal, alpha = 0.10 (target coverage 90%), on the frozen RNA model's
-    temperature-scaled probabilities. Quantile: the ceil((n+1)(1-alpha))/n empirical quantile
-    of the calibration scores ("higher").
+    temperature-scaled probabilities. Quantile: the k-th smallest calibration score,
+    k = ceil((n+1)(1-alpha)). (The first run used numpy's "higher" quantile at level k/n, one
+    rank too high; corrected 2026-12-02, see conformal_quantile.)
+  * Added with the correction: fixed-size lists (always the top 1, 2 or 3 origins) as a
+    baseline for the MET500 coverage and list length.
   * Scores. LAC: 1 - p_true; set = {k : 1 - p_k <= q}. APS (Romano et al. 2020), primary
     non-randomised: score of label k = total probability of the classes ranked strictly above k
     plus p_k; set = {k : score_k <= q}. APS randomised (u ~ U(0,1), seed 0) as a sensitivity.
@@ -47,13 +50,26 @@ METHODS = {"lac": "LAC", "aps": "APS", "aps_rand": "APS randomised"}
 
 
 def conformal_quantile(scores: np.ndarray, alpha: float = ALPHA) -> float:
-    """ceil((n+1)(1-alpha))/n empirical quantile; +inf when n is too small for that level."""
-    scores = np.asarray(scores, float)
-    n = len(scores)
-    level = np.ceil((n + 1) * (1 - alpha)) / n
-    if level > 1:
+    """Split-conformal cutoff: the k-th smallest calibration score, k = ceil((n+1)(1-alpha)).
+    +inf when k > n (too few calibration cases for that level).
+
+    Corrected 2026-12-02: the first version took numpy's "higher" quantile at level k/n, which
+    lands one rank too high for most n (e.g. the 92nd of 100 scores instead of the 91st).
+    """
+    s = np.sort(np.asarray(scores, float))
+    n = len(s)
+    k = int(np.ceil((n + 1) * (1 - alpha) - 1e-9))  # tolerance for float noise in (n+1)(1-a)
+    if k > n:
         return float("inf")
-    return float(np.quantile(scores, level, method="higher"))
+    return float(s[k - 1])
+
+
+def topk_sets(proba: np.ndarray, k: int) -> np.ndarray:
+    """Fixed-size baseline: the k most probable classes for every case."""
+    p = np.asarray(proba, float)
+    sets = np.zeros(p.shape, bool)
+    np.put_along_axis(sets, np.argsort(-p, axis=1)[:, :k], True, axis=1)
+    return sets
 
 
 def lac_all_scores(proba: np.ndarray) -> np.ndarray:
@@ -243,9 +259,20 @@ def run() -> None:
                               "all untrained flagged": _pct_ci(_mean_ci(empty[~is_in]))})
     out.to_csv(paths.REPORTS_DIR / "origin_exploratory_conformal_sets.csv", index=False)
 
+    # Fixed-size baseline: always return the top k origins (no calibration at all).
+    topk_rows = []
+    for label, sel in (("all in scope", is_in), ("liver", is_in & (organ == "liver"))):
+        for k in (1, 2, 3):
+            topk_rows.append({"cases": label, "list": f"always top {k}",
+                              **coverage_row(topk_sets(p_m[sel], k), y_m[sel])})
+        lac = sets_met["lac"][sel]
+        topk_rows.append({"cases": label, "list": "LAC, calibrated on MET500 (cross)",
+                          **coverage_row(lac, y_m[sel])})
+
     _figure(tcga_rows, rows_overall, sub_rows, sets_tc, sets_met, scope, plt)
     text = _report(len(y_t), q_tcga, q_met_folds, tcga_rows, rows_overall, sub_rows, un_rows,
-                   flag_rows, int(is_in.sum()), fold_in, started, time.monotonic() - t0)
+                   flag_rows, int(is_in.sum()), fold_in, started, time.monotonic() - t0,
+                   topk_rows)
     (paths.REPORTS_DIR / "origin_exploratory_conformal.md").write_text(text)
     print(text)
 
@@ -309,7 +336,7 @@ def _figure(tcga_rows, rows_overall, sub_rows, sets_tc, sets_met, scope, plt) ->
 
 
 def _report(n_tcga, q_tcga, q_met_folds, tcga_rows, rows_overall, sub_rows, un_rows, flag_rows,
-            n_in, fold_in, started, seconds) -> str:
+            n_in, fold_in, started, seconds, topk_rows) -> str:
     qrows = [{"method": METHODS[m], "q (TCGA, n=" + f"{n_tcga:,})": f"{q_tcga[m]:.6g}",
               "q range over MET500 folds": f"{min(q_met_folds[m].values()):.4g} to "
                                            f"{max(q_met_folds[m].values()):.4g}"}
@@ -324,6 +351,11 @@ Status: exploratory, post hoc (designed after the frozen MET500 results; freeze 
 
 Generated {started:%Y-%m-%d %H:%M} UTC by `python -m tumor_evidence.exploratory.conformal`
 ({seconds:.0f} s on te-dev). Settings fixed before the run (module docstring; plan file).
+
+**Correction (2026-12-02):** the first version of this report used a calibration cutoff one
+rank too high (numpy's "higher" quantile at level k/n instead of the k-th smallest score,
+k = ceil((n+1)(1-alpha))). That made sets slightly too large. Every number below uses the
+corrected cutoff; the fixed-size comparison was added with the correction.
 
 ## Method
 
@@ -349,6 +381,14 @@ With TCGA calibration, LAC keeps a class only if its probability is >= {lac_thr:
 ## MET500 in scope: coverage under shift
 
 {_md(_clean(rows_overall))}
+
+### Compared with fixed-size lists (in scope)
+
+Does calibration buy anything over simply returning the model's top 1, 2 or 3 origins? Same
+patients, same frozen probabilities. The fixed lists use no calibration data at all; the
+conformal row uses labelled metastases (cross-fitted).
+
+{_md(_clean(topk_rows))}
 
 ### By biopsy organ and library (in scope)
 
