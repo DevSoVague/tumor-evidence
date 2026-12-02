@@ -323,3 +323,51 @@ Started: 2026-12-02 03:04 EST · Finished: 2026-12-02 03:07 EST (te-dev UTC: 08:
   3.6% (10 of 280, all correct). Label-free MET500 threshold (RNA 0.765) answered 80.1% with
   91.9% (88.3–95.5%) accuracy among answered.
 - **Gaps:** interpretation, plan/FSD updates and the flagship reading are day 10.
+
+## 2026-12-02 · Overnight stop (added the next morning)
+
+- **~03:06 EST:** the user asked to stop. The main session stopped the orchestrator agent,
+  cancelled the 04:09 wake-up and stopped `caffeinate`. `brev stop te-dev` was issued in an
+  interrupted call; at 09:45 EST `brev ls` showed `te-dev` **STOPPED**, so it ran.
+- The orchestrator had finished days 8 and 9 before it was stopped. Commits:
+  `01893c4` 03:03:35 (final models + external-test code), `f70165f` 03:03:40 (freeze),
+  `54d1c12` 03:04 (day-8 docs), `d219874` 03:05:08 (MET500 report), `3f112f3` 03:05 (day-9
+  worklog). Nothing was left uncommitted.
+- **Not done overnight:** day-10 interpretation, docs, the case-review page and the
+  clean-checkout check. Done in the morning (next entry).
+- **Review of the unreviewed agent work (09:45–09:47 EST):** commit order confirmed: code
+  committed → freeze → MET500 results. `frozen.yaml` points at `01893c4`. The pre-registered A5
+  deferral analyses (threshold-free curve, label-free MET500 threshold) are in the freeze. Model
+  files are committed under `models/origin/` with sha256 values in `frozen.yaml`.
+
+## 2026-12-02 · Day 10 (tissue of origin): interpretation, case-review page, reproducibility
+
+Started: 2026-12-02 09:45 EST · Finished: 2026-12-02 09:56 EST (te-dev UTC: 14:46–14:53)
+
+- **09:46 EST:** `brev start te-dev` (stopped overnight); ready about 1 min later.
+- **09:47:** frozen-run outputs copied into git: `reports/origin_met500_predictions.parquet`
+  (500 × 62) and `reports/origin_met500_contributions.parquet`. The page then works without
+  `te-dev`, and the frozen predictions survive deleting the instance.
+- **09:48:** `app/pages/2_Origin_case_review.py` built. Featured cases (frozen run, liver
+  biopsies): MO_1355 (breast, called breast, RNA 99.9%), MO_1416 (esophagogastric, called
+  correctly, 99.6%), and MO_1536 (breast, confidently called sarcoma at 97%: an honest miss).
+  AppTest script checks all passed: both decision rules, reveal, the miss, the out-of-scope
+  filter.
+- **09:49:** commit `c04bac2` (page + frozen outputs), pushed. `uv run pytest -q`: 99 pass.
+- **09:49–09:50:** clean export (`git archive HEAD`) on `te-dev`: `uv sync --locked` + 99
+  tests pass. The freeze guard correctly **refused** on that export: no git history, so it
+  can't prove the freeze is pushed.
+- **09:51–09:52:** fresh `git clone` of a bundle on `te-dev`. `te origin external` passed the
+  guard and re-ran in **17 s**. Its predictions were **identical** to the committed frozen run.
+  The only report difference is the "generated at" line.
+- **Interpretation:** written to the plan ("Tissue-of-origin external test"), with FSD B4 and
+  B6 ✅ and B5 partial. Headline: RNA-only 84.8% (80.9–88.8%, n=277) on MET500 vs 99.7% TCGA
+  CV. Liver 71.6% (60.8–82.4%, n=74). The liver-gene ablation did not help (+1.4%). DNA adds
+  nothing. Answering the 80% most confident gives 91.9%. Out-of-scope rejection by confidence
+  alone is weak.
+- **Correction to an earlier claim:** the day-9 entry describes the label-free threshold as
+  "no labels". It uses no *correctness* labels, but it does use the recorded in-scope group to
+  define the set it is computed on. Noted in the plan.
+- **Gaps:** browser checks of both app pages (HER2 replay and case review) through
+  `brev port-forward`. No distance-based out-of-scope detector. I-SPY 2 and conformal
+  prediction not started (stretch).

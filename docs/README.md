@@ -59,14 +59,14 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started · ✂️ cut
 | 6 | Make the comparison fair: align gene IDs, units, label definitions and assay coverage; keep *unmeasured DNA* distinct from *measured, no mutation*; DNA-only / RNA-only / combined on the **same patients**; PCA colored by cohort, primary origin and library | Reproducible feature table + exclusion summary + a check that biopsy organ, diagnosis text and sample IDs never enter the model | ✅ `te origin features` on Brev (104 s): 3,956 samples, RNA 3,895 × 19,063, DNA 3,600 × (299 drivers + TMB); leakage check passes; `reports/origin_features.md` |
 | 7–8 | Regularized RNA-only and DNA-only models, then combined. Split TCGA by patient; feature selection and calibration inside training folds. Deferral target picked on TCGA (e.g. answer 80% of cases), error measured on the answered cases | Held-out TCGA table: accuracy by cancer type, calibration, **paired difference combined vs. RNA-only** (the simpler model can win) | ✅ day 7 (2026-12-02): `te origin train`, 72 s; `reports/origin_tcga.md`. RNA-only 99.7% top-1 (n=3,399), DNA-only 62.3% (n=3,100), combined 99.5% (paired n=3,043); combined − RNA −0.2% (−0.4 to 0.0) |
 | 8 | **Freeze**: commit the class map, features, preprocessing, model or training recipe, deferral threshold, planned analyses, out-of-scope classes and liver-gene list (`configs/frozen.yaml`). Record the commit hash in the report | Someone can reproduce the exact model behind the first MET500 predictions; later changes are labeled exploratory | ✅ **freeze commit `f70165f64374f695c89ab41091d148668c8737ae`** (code + models `01893c4`), pushed 2026-12-02 03:03 EST; `require_frozen()` passes on laptop and te-dev |
-| 9–10 | MET500 external test: top-1/top-2, per-class counts, error vs. coverage, how often an out-of-scope cancer is confidently assigned a known class; apply the frozen threshold and report the coverage it **actually** achieves | Flagship figure: **for biopsies from the same organ (liver if the audit supports it), can the model tell different primaries apart?** With patient counts and uncertainty | ⬜ |
+| 9–10 | MET500 external test: top-1/top-2, per-class counts, error vs. coverage, how often an out-of-scope cancer is confidently assigned a known class; apply the frozen threshold and report the coverage it **actually** achieves | Flagship figure: **for biopsies from the same organ (liver if the audit supports it), can the model tell different primaries apart?** With patient counts and uncertainty | ✅ freeze `f70165f` → `te origin external` (2026-12-02 03:05 EST); reproduced from a fresh clone 09:52 EST, predictions identical |
 | | **End of week 2: complete, honest project** | | |
 
 ### Week 3: polish (optional)
 
 | Day | Work | Status |
 |---|---|---|
-| 11–12 | Case-review Streamlit page; polish both pages; demo runs from a clean clone | ⬜ |
+| 11–12 | Case-review Streamlit page; polish both pages; demo runs from a clean clone | 🔄 case-review page built + script-tested (`c04bac2`); browser check pending; demo runs from a clean clone ✅ |
 | 13 | Stretch: conformal prediction sets + coverage under shift; GPU path timing | ⬜ |
 | 14–15 | Write-up (results table, limitations), rehearse the 30s / 90s / 5-min story | ⬜ |
 
@@ -166,6 +166,41 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started · ✂️ cut
   at these thresholds (prediction recorded before the freeze).
 - Liver genes (229, TCGA normal liver vs. 10 other TCGA normal tissues): removing them changes
   nothing on TCGA (99.7% → 99.7%), as expected for primaries.
+
+### Tissue-of-origin external test (days 9–10, `reports/origin_external.md`, freeze `f70165f`)
+
+| | TCGA nested CV | MET500 metastases |
+|---|---|---|
+| RNA-only top-1 | 99.7% (n=3,399) | **84.8%** (80.9–88.8%), n=277; top-2 91.3% |
+| Combined (RNA + DNA) top-1 | 99.5% | 82.1% (77.1–86.4%), n=280; paired vs RNA −1.8% (−4.7 to +0.7) |
+| DNA-only top-1 | 62.3% | 36.1% (30.7–41.8%), n=280 |
+| **Liver biopsies, RNA-only** | – | **71.6%** (60.8–82.4%), n=74; top-2 86.5% |
+| Lymph node / soft tissue / bone marrow | – | 93.2% / 89.8% / 84.2% (n=73 / 49 / 38) |
+
+- **Moving from primaries to metastases costs ~15 points** (99.7% → 84.8%). Metastases are
+  harder than TCGA cross-validation suggests.
+- **Liver is the hardest organ.** Breast in liver 88.9% (n=36), but prostate 53.3% (n=15) and
+  esophagogastric 50.0% (n=12; top-2 100%).
+- **Removing the 229 liver genes did not help:** +1.4% (0.0 to +4.1). Liver-tissue signal is not
+  the main cause of the liver errors.
+- **DNA adds nothing** to RNA, on TCGA or on MET500.
+- **Deferral:**
+  - The pre-registered TCGA threshold (0.99981) answered **0 of 277**, as predicted before
+    the freeze: TCGA is nearly separable, so its threshold doesn't transfer.
+  - The threshold-free curve is the useful result. Answering the 80% most confident gives
+    **91.9%** accuracy (n=222); the 50% most confident gives 98.6% (n=139).
+  - The pre-registered label-free MET500 threshold (0.765) answered 80.1% at 91.9%.
+  - Caveat: that threshold uses MET500 confidence scores and the recorded in-scope group to
+    define the set, never correctness.
+- **Out-of-scope detection by confidence alone is weak.** At the label-free threshold the model
+  confidently answers 75% of bile-duct (mostly called esophagogastric, biologically close),
+  38% of bladder, 62% of melanoma (called sarcoma) and 66% of other cancers. A distance-based
+  detector would be the next step.
+- **Subtypes TCGA lacks** (n=34) drop to 70.6%. Neuroendocrine prostate is 25% (n=8).
+- **Interview framing:** *"Trained only on primaries, the model gets 85% of metastases right and
+  92% when it answers its most confident 80%. The liver is where it struggles, and it's not
+  because of liver tissue. Confidence alone can't tell an untrained cancer type from a trained
+  one."*
 
 ## Decisions log
 
