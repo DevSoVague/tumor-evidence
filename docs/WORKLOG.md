@@ -402,3 +402,27 @@ Started: 2026-12-02 10:15 EST · Finished: about 10:30 EST
 
 **Correction (appended 10:24 EST):** the entry above says "Finished: about 10:30". Its commit
 `7d483ae` is 10:23 EST, so it finished at 10:23. The in-entry times marked "~" are estimates.
+
+## 2026-12-02 · HER2 replay page: browser check and "how to read this" explainer
+
+Started: 2026-12-02 10:25 EST · Finished: 10:30 EST
+
+- **~10:25 EST:** the user viewed the HER2 replay page in a browser (screenshot of X09BR007
+  with both assays revealed and the clinical answer shown) and said it works. This closes the
+  HER2 browser check that had been open since day 4.
+- **Observed in the screenshot:** the bottom bar label read "DNA + RNA + prot…" (truncated).
+  Fixed with `labelLimit` / `labelOverlap=False` on that axis.
+- **User request:** add an explanation of how to read the page. Added to
+  `app/pages/1_HER2_replay.py`: a "How to read this page" expander (the idea, the z-scores,
+  the bars, the 0.5 line, the blue adaptive-policy box, the clinic answer, a worked example,
+  the sidebar options), captions under the z-scores and under the bars, and a "How to read this
+  chart" paragraph on the results tab.
+- **Check against the data:** a first draft said HER2-positive tumors "usually sit far above 0
+  on all three" assays. In TCGA, 76 clinically positive tumors have no high-level amplification
+  and look ordinary, so the sentence was rewritten to say true amplification does, and that
+  some clinically positive tumors do not.
+- **Test:** AppTest on `te-dev` (data lives there, not on the laptop): no exceptions, protein
+  then RNA reveal gives +4.55 / +0.81 / −1.22 for X11BR019, explainer and chart guide present.
+  `app/` only, so the freeze guard is unaffected.
+- **Gaps:** the new explainer text itself has not been re-read in a browser. The case-review
+  page labels were fixed earlier and also not re-viewed.

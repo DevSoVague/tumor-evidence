@@ -67,7 +67,7 @@ flowchart TD
 | A2 | Audit lists usable counts and DNA/protein disagreement cases | ✅ |
 | A3 | Models for all four observed sets are calibrated (reliability plot within CI of the diagonal) | ✅ ECE ≤ 0.04; reliability plot on the results tab |
 | A4 | Cost–agreement plot with 5 strategies, bootstrap CIs, split by label source | ✅ label set + IHC / FISH / IHC+FISH subsets with n |
-| A5 | Replay page works end to end through `brev port-forward` | 🔄 both reveal orders + Start over tested (AppTest on Brev); browser check pending |
+| A5 | Replay page works end to end through `brev port-forward` | ✅ both reveal orders + Start over tested (AppTest on Brev); viewed in a browser through the Brev port-forward 2026-12-02 |
 | A6 | One named demo case where revealing an assay flipped the call to match the clinic | 🔄 no strict flip at 0.5 on CPTAC; X11BR019 (45% → 32%) and X09BR004 (assay choice matters) chosen |
 | A7 | No hyperparameter or threshold chosen using CPTAC | ✅ band picked on TCGA only |
 
