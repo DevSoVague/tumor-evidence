@@ -50,7 +50,7 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started · ✂️ cut
 | 2 | HER2 models: one calibrated logistic regression per observed set {DNA}, {DNA+RNA}, {DNA+protein}, {all} | Calibration plots, CV AUC per set | ✅ AUC/Brier/ECE in `reports/her2_benchmark.md` (ECE ≤ 0.04); reliability plot pending |
 | 3 | Reveal policies (DNA only / always RNA / always protein / all / adaptive) and cost–agreement curve | Frontier plot with bootstrap CIs, split by `her2_decided_by` | ✅ original + strict labels; frontier chart in the app |
 | 4 | CPTAC replay, Streamlit reveal page, pick the interview case | Demo case chosen; page works through port-forward | ✅ page built + smoke-tested on Brev; featured cases X11BR019, X09BR004, X09BR007; visual check through port-forward pending |
-| 5 | Tissue of origin: download TCGA pan-cancer + MET500; audit **unique patients** per candidate type with known origin, biopsy organ, usable RNA, usable DNA, and **both from the same specimen**; show exclusions and missing library metadata; spot-check joins against source files | One table you can approve classes from (~20 paired patients per in-scope type; if only RNA has coverage, RNA becomes the primary external benchmark and DNA+RNA is reported on the paired subset) | ✅ audit done + reproduced (2026-12-02); **class list awaiting approval** |
+| 5 | Tissue of origin: download TCGA pan-cancer + MET500; audit **unique patients** per candidate type with known origin, biopsy organ, usable RNA, usable DNA, and **both from the same specimen**; show exclusions and missing library metadata; spot-check joins against source files | One table you can approve classes from (~20 paired patients per in-scope type; if only RNA has coverage, RNA becomes the primary external benchmark and DNA+RNA is reported on the paired subset) | ✅ audit done + reproduced (2026-12-02); classes approved (all 5) |
 
 ### Week 2: tissue of origin
 
@@ -157,6 +157,7 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started · ✂️ cut
 | 2026-12-02 | Add **I-SPY 2 (GEO GSE196096 / GSE196093)** as an independent **RNA-vs-protein** check (no copy number) | Pretreatment RNA + protein + clinical HER2 for ~736 patients; not yet downloaded or verified by us |
 | 2026-12-02 | Drop **APOLLO-BRCA-1** | Copy number is controlled access |
 | 2026-12-02 | CPTAC/TCGA 2016 only if its tumors are excluded from TCGA training | Its tumors are TCGA tumors |
+| 2026-12-02 | **Tissue-of-origin classes approved:** in scope breast (BRCA), prostate (PRAD), sarcoma (SARC), lung NSCLC (LUAD+LUSC), esophagogastric (ESCA+STAD); out of scope cholangio, bladder, melanoma. LIHC is not a class | Each has ≥ 20 MET500 patients with RNA + DNA; 74 in-scope liver biopsies for the flagship figure |
 | 2026-12-02 | **Tissue of origin is the main project; HER2 is the smaller, finished benchmark.** Shared question: when can the model make a reliable call, and when should it ask for more evidence or defer? | Bigger data, real external test |
 | 2026-12-02 | TCGA HER2 benchmark reported on **original and strict** labels; strict is the default for the demo models | Original labels cap AUC at ~0.80 |
 | 2026-12-02 | Headline HER2 subgroup: the **76** TCGA positives without high-level amplification (47 IHC-decided; 49 of the 76 have neutral or lost ERBB2 DNA) | Where revealing the next assay can matter; verified on Brev |
@@ -169,7 +170,7 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started · ✂️ cut
 | ~~Benchmark TCGA on a high-confidence clinical label?~~ | — | Done 2026-12-02: both reported |
 | Equivocal HER2 tumors (CPTAC 8, TCGA 21): exclude, or use as a held-out "hard cases" set? | Day 3 | Exclude from scoring; show in the demo |
 | HER2-low (IHC 1+/2+, FISH−) as a third class? | Nothing; stretch goal | No |
-| **Approve tissue-of-origin classes.** Proposed in scope: breast 91, prostate 91, sarcoma 49, lung NSCLC 26, esophagogastric 20 (MET500 patients with RNA). Out of scope: cholangio 24, bladder 16, melanoma 13 | Day 6 | Proposal as written |
+| ~~Approve tissue-of-origin classes~~ | — | Approved 2026-12-02 (all 5) |
 | ~~Are MET500 expression and labels downloadable as open processed files?~~ | — | Yes, verified 2026-12-02 |
 | Need a GPU instance in week 2? | Day 7 | Only if CPU training takes over ~10 min per run |
 

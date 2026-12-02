@@ -125,7 +125,7 @@ flowchart TD
 | # | Criterion | Status |
 |---|---|---|
 | B1 | Audit table: MET500 samples by cancer type × biopsy organ × library × modality | ✅ `reports/origin_audit.md` |
-| B2 | Class list (4–6 types) and out-of-scope set chosen from the audit | 🔄 proposed; awaiting approval |
+| B2 | Class list (4–6 types) and out-of-scope set chosen from the audit | ✅ approved 2026-12-02: 5 in scope, 3 out of scope |
 | B3 | `configs/frozen.yaml` committed **before** any MET500 prediction | ⬜ |
 | B4 | All five results above produced, with n and CIs | ⬜ |
 | B5 | Case-review page works end to end through `brev port-forward` | ⬜ |
