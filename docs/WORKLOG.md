@@ -294,3 +294,32 @@ Started: 2026-12-02 02:57 EST · Finished: 2026-12-02 03:06 EST (te-dev UTC: 08:
   (80% of in-scope answered, from confidences only). Reason: TCGA is nearly separable, so the
   TCGA threshold (0.9998) is not expected to transfer.
 - **Gaps:** none blocking. The app and docs may change after the freeze; prediction code may not.
+
+## 2026-12-02 · Day 9 (tissue of origin): frozen MET500 external test run
+
+Started: 2026-12-02 03:04 EST · Finished: 2026-12-02 03:07 EST (te-dev UTC: 08:04–08:05)
+
+- **Correction to the day-8 entry:** day 8 finished at 03:04 EST (docs commit `54d1c12`), not 03:06.
+- **Commit:** `d219874` (03:05 EST, pushed): `reports/origin_external.md` + 11 figures. The
+  report header prints freeze commit `f70165f64374f695c89ab41091d148668c8737ae` and
+  code_commit `01893c48b67dc4b164c4737494721e43461bbc84`.
+- **Commands and times:** laptop → te-dev rsync of code and `.git` (so the guard can check
+  git); 08:04:20–08:04:33 UTC (13 s, peak 1.7 GB): `uv run te origin external` on te-dev,
+  guard passed, exit 0. Reports copied back with scp. No code, config, model or threshold was
+  changed before or after this run (the guard would refuse a second run otherwise).
+- **Counts:** 500 MET500 patients: 280 in scope (RNA 277, DNA 280, paired 277), 53 out of
+  scope (cholangio 24, bladder 16, melanoma 13), 167 other.
+- **Headline (A1, in scope, 95% bootstrap CI):** RNA-only top-1 **84.8% (80.9–88.8%), n=277**,
+  top-2 91.3%; DNA-only 36.1% (30.7–41.8%), n=280; combined 82.1% (77.1–86.4%), n=280.
+  TCGA CV was 99.7% / 62.3% / 99.5%. Combined − RNA-only (A10, paired n=277): −1.8%
+  (−4.7% to +0.7%). TCGA-like subtypes (A3): RNA 86.8% (n=243); subtypes TCGA lacks 70.6%
+  (n=34); neuroendocrine prostate 2 of 8.
+- **Per class (A2, RNA-only):** breast 92.3% (n=91), prostate 79.1% (n=91), sarcoma 89.8%
+  (n=49), lung 80.8% (n=26), esophagogastric 70.0% (n=20). Library (A4): polyA 84.2% (n=209),
+  capture 86.8% (n=68).
+- **Deferral (A5):** threshold-free RNA-only AURC 0.038 (0.021–0.058); accuracy at 50 / 80 /
+  100% coverage 98.6% / 91.9% / 84.8%. Pre-registered TCGA threshold (0.99981) answered
+  **0 of 277** in-scope patients (as predicted before the freeze); combined (0.98572) answered
+  3.6% (10 of 280, all correct). Label-free MET500 threshold (RNA 0.765) answered 80.1% with
+  91.9% (88.3–95.5%) accuracy among answered.
+- **Gaps:** interpretation, plan/FSD updates and the flagship reading are day 10.
