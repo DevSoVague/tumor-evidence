@@ -1,0 +1,9 @@
+# Brev: the app runs on the instance and you reach it through an SSH tunnel:
+#   brev port-forward <instance> -p 8501:8501   ->   http://localhost:8501
+[server]
+headless = true
+address = "localhost"
+port = 8501
+
+[browser]
+gatherUsageStats = false

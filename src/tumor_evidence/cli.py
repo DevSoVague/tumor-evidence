@@ -1,0 +1,65 @@
+"""Command line entry point: `te <command>`.
+
+    te doctor                 check GPU, RAPIDS, data location, downloaded studies
+    te fetch [study ...]      download pinned cBioPortal files (default: all in configs/)
+    te her2 build|audit|all   build the one-row-per-tumor HER2 table, then audit it
+
+Only the stdlib and `accel` are imported at module level: GPU acceleration has to be
+switched on before pandas or scikit-learn load.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+
+from tumor_evidence import accel
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="te", description="Is the evidence enough?")
+    parser.add_argument(
+        "--accel",
+        choices=accel.MODES,
+        default=os.environ.get("TE_ACCEL", "auto"),
+        help="GPU acceleration via RAPIDS (default: $TE_ACCEL or auto)",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("doctor", help="check this machine")
+    fetch_p = sub.add_parser("fetch", help="download datasets")
+    fetch_p.add_argument("studies", nargs="*", help="study IDs (default: all)")
+    fetch_p.add_argument("--force", action="store_true", help="re-download even if present")
+    her2_p = sub.add_parser("her2", help="HER2 next-test project")
+    her2_p.add_argument("action", choices=["build", "audit", "all", "benchmark"])
+    her2_p.add_argument("--cohorts", nargs="*", help="cohort names (default: all)")
+    args = parser.parse_args(argv)
+
+    status = accel.enable(args.accel)
+
+    if args.command == "doctor":
+        from tumor_evidence.doctor import run
+
+        return run(status)
+    if args.command == "fetch":
+        from tumor_evidence.fetch import fetch
+
+        fetch(args.studies, force=args.force)
+        return 0
+    if args.command == "her2":
+        from tumor_evidence.her2 import audit, build
+
+        if args.action in ("build", "all"):
+            build.build(args.cohorts)
+        if args.action in ("audit", "all"):
+            audit.run()
+        if args.action == "benchmark":
+            from tumor_evidence.her2 import benchmark
+
+            benchmark.run()
+        return 0
+    parser.error(f"unknown command {args.command}")
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

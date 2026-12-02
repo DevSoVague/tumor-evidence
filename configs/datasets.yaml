@@ -1,0 +1,30 @@
+# Files pulled from the cBioPortal datahub (github.com/cBioPortal/datahub), pinned to one
+# commit so the laptop and the Brev box always get byte-identical inputs. `te fetch` records
+# the URL, size and sha256 of every file in data/raw/<study>/MANIFEST.json.
+datahub_ref: 5e7f0d2ab6a7699ed596c7ddeb83ece02e2ef9d5
+
+studies:
+  brca_cptac_2020:
+    description: >-
+      CPTAC breast proteogenomics (Krug et al., Cell 2020). 122 untreated tumors with
+      copy number, RNA-seq and TMT mass-spec protein. HER2 replay cohort.
+    files:
+      - data_clinical_patient.txt
+      - data_clinical_sample.txt
+      - data_log2_cna.txt
+      - data_cna.txt
+      - data_mrna_seq_fpkm.txt
+      - data_protein_quantification.txt
+
+  brca_tcga:
+    description: >-
+      TCGA breast, legacy Firehose study. The only TCGA BRCA study in cBioPortal whose
+      clinical table carries the HER2 IHC and FISH results; protein is RPPA (antibody array).
+      HER2 development cohort.
+    files:
+      - data_clinical_patient.txt
+      - data_clinical_sample.txt
+      - data_linear_cna.txt
+      - data_cna.txt
+      - data_mrna_seq_v2_rsem.txt
+      - data_rppa.txt

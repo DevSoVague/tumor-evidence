@@ -1,0 +1,177 @@
+"""HER2 replay: DNA first, then reveal RNA or protein, then the clinical answer.
+
+Reads data/processed/her2_oof.parquet and reports/her2_frontier.csv, both written by
+`te her2 benchmark`. Probabilities come from models trained on TCGA (out-of-fold for TCGA
+tumors, refit on all TCGA for the CPTAC replay), so no shown tumor was seen in training.
+"""
+
+import altair as alt
+import pandas as pd
+import streamlit as st
+
+from tumor_evidence import paths
+from tumor_evidence.her2.benchmark import pick_band
+
+st.set_page_config(page_title="HER2 replay", layout="wide")
+
+# Reference palette, categorical slots 1-3, plus a neutral for fixed strategies.
+BLUE, ORANGE, AQUA, NEUTRAL = "#257de0", "#f47230", "#00b894", "#8a8a8a"
+FEATURED = {
+    "X11BR019": "DNA amplified, model unsure; protein settles it (clinic: negative).",
+    "X09BR004": "Strongly amplified; RNA would mislead, protein confirms (clinic: positive).",
+    "X09BR007": "Clinic positive, but every assay looks low: an honest miss.",
+}
+ASSAY_LABEL = {"": "DNA", "R": "DNA + RNA", "P": "DNA + protein", "RP": "DNA + RNA + protein"}
+PROB_COLUMN = {"": "p_D", "R": "p_DR", "P": "p_DP", "RP": "p_DRP"}
+
+
+@st.cache_data
+def load(oof_path: str, frontier_path: str, mtime: float):
+    return pd.read_parquet(oof_path), pd.read_csv(frontier_path)
+
+
+oof_path = paths.processed_dir() / "her2_oof.parquet"
+frontier_path = paths.REPORTS_DIR / "her2_frontier.csv"
+if not (oof_path.exists() and frontier_path.exists()):
+    st.info("No benchmark yet. On this machine run `uv run te her2 benchmark`, then reload.")
+    st.stop()
+oof, frontier = load(str(oof_path), str(frontier_path), oof_path.stat().st_mtime)
+
+st.title("Which test would you run next?")
+st.caption(
+    "Each tumor starts with its DNA result for ERBB2 (HER2). Reveal RNA or protein and watch "
+    "the model's probability that the clinic called it HER2-positive."
+)
+
+with st.sidebar:
+    label_set = st.radio(
+        "Training labels",
+        ["strict", "original"],
+        help="strict = TCGA tumors whose clinical IHC/FISH fields agree with each other.",
+    )
+    split = st.radio(
+        "Tumors",
+        ["cptac_replay", "tcga_cv"],
+        format_func={"cptac_replay": "CPTAC (external replay)",
+                     "tcga_cv": "TCGA (held-out folds)"}.get,
+    )
+
+all_usable = frontier[(frontier["label_set"] == label_set)
+                      & (frontier["subset"] == "all usable tumors")]
+band = pick_band(all_usable)
+tumors = oof[(oof["split"] == split) & (oof["label_set"] == label_set)].reset_index(drop=True)
+
+replay_tab, results_tab = st.tabs(["Replay a tumor", "Results across tumors"])
+
+# ------------------------------------------------------------------ replay
+with replay_tab:
+    tumors["uncertainty"] = 0.5 - (tumors["p_D"] - 0.5).abs()
+    featured = [t for t in FEATURED if t in set(tumors["patient_id"])]
+    ordered = featured + [
+        t for t in tumors.sort_values("uncertainty", ascending=False)["patient_id"]
+        if t not in featured
+    ]
+    pick = st.selectbox(
+        "Tumor (featured cases first, then most DNA-uncertain)",
+        ordered,
+        format_func=lambda t: f"{t}  ★" if t in FEATURED else t,
+    )
+    row = tumors.set_index("patient_id").loc[pick]
+    if pick in FEATURED:
+        st.caption(FEATURED[pick])
+
+    key = f"revealed::{split}::{label_set}::{pick}"
+    revealed: str = st.session_state.setdefault(key, "")
+
+    c1, c2, c3, c4 = st.columns(4)
+    if c1.button("Reveal RNA", disabled="R" in revealed):
+        revealed = "".join(sorted(revealed + "R", key="RP".index))
+    if c2.button("Reveal protein", disabled="P" in revealed):
+        revealed = "".join(sorted(revealed + "P", key="RP".index))
+    show_answer = c3.toggle("Show clinical answer", key=f"answer::{key}")
+    if c4.button("Start over"):
+        revealed = ""
+    st.session_state[key] = revealed
+
+    measures = [("DNA", "z_dna", True), ("RNA", "z_rna", "R" in revealed),
+                ("protein", "z_protein", "P" in revealed)]
+    cols = st.columns(3)
+    for col, (name, field, shown) in zip(cols, measures, strict=True):
+        col.metric(f"ERBB2 {name} (z within cohort)", f"{row[field]:+.2f}" if shown else "hidden")
+    st.caption(f"GISTIC2 DNA call: {int(row['dna_call'])} (2 = high-level amplification)")
+
+    # Probability path: one bar per stage revealed so far, in reveal order.
+    stages = [""] + ([revealed[0]] if revealed else []) + (["RP"] if len(revealed) == 2 else [])
+    path = pd.DataFrame({
+        "stage": [ASSAY_LABEL[s] for s in stages],
+        "order": range(len(stages)),
+        "p": [float(row[PROB_COLUMN[s]]) for s in stages],
+    })
+    bars = alt.Chart(path).mark_bar(color=BLUE, cornerRadiusEnd=4, height=18).encode(
+        x=alt.X("p:Q", scale=alt.Scale(domain=[0, 1]), title="P(clinically HER2-positive)"),
+        y=alt.Y("stage:N", sort=alt.SortField("order"), title=None),
+        tooltip=[alt.Tooltip("stage:N", title="Seen"), alt.Tooltip("p:Q", format=".2f")],
+    )
+    labels = bars.mark_text(align="left", dx=6, color="currentColor").encode(
+        text=alt.Text("p:Q", format=".2f")
+    )
+    threshold = alt.Chart(pd.DataFrame({"x": [0.5]})).mark_rule(
+        strokeDash=[4, 4], color=NEUTRAL
+    ).encode(x="x:Q")
+    st.altair_chart((bars + labels + threshold).properties(height=40 + 36 * len(stages)),
+                    width="stretch")
+
+    p_d = float(row["p_D"])
+    if abs(p_d - 0.5) < band:
+        first = "RNA" if row["choice"] == "R" else "protein"
+        advice = f"DNA leaves it uncertain (within ±{band:.2f} of 0.5): reveal **{first}** next."
+    else:
+        advice = f"DNA is decisive (outside ±{band:.2f} of 0.5): decide without another assay."
+    st.info(f"Adaptive policy (band chosen on TCGA): {advice}")
+
+    if show_answer:
+        call = "positive" if float(row[PROB_COLUMN[revealed or ""]]) >= 0.5 else "negative"
+        truth = row["her2_status"]
+        decided = row.get("her2_decided_by") or "clinical record"
+        message = (f"Clinic: **{truth}** (decided by {decided}). "
+                   f"Your current call: **{call}**.")
+        (st.success if call == truth else st.warning)(message)
+
+# ------------------------------------------------------------------ results
+with results_tab:
+    subsets = sorted(frontier.loc[frontier["label_set"] == label_set, "subset"].unique(),
+                     key=lambda s: s != "all usable tumors")
+    subset = st.selectbox("TCGA tumors scored", subsets)
+    f = frontier[(frontier["label_set"] == label_set) & (frontier["subset"] == subset)].copy()
+    n, n_pos = int(f["n"].iloc[0]), int(f["n_pos"].iloc[0])
+
+    adaptive = f[f["band"].notna()].copy()
+    adaptive["policy"] = adaptive["strategy"].str.replace("adaptive: ", "", regex=False)
+    fixed = f[f["band"].isna()].copy()
+    fixed["policy"] = "fixed strategy"
+
+    domain = ["choose", "RNA first", "protein first", "fixed strategy"]
+    color = alt.Color("policy:N", scale=alt.Scale(domain=domain,
+                      range=[BLUE, ORANGE, AQUA, NEUTRAL]), title="Policy")
+    x = alt.X("assays:Q", title="Mean assays revealed after DNA", scale=alt.Scale(domain=[0, 2]))
+    y = alt.Y("bal_acc:Q", title="Balanced accuracy vs. clinical label",
+              scale=alt.Scale(zero=False))
+    tip = [alt.Tooltip("strategy:N"), alt.Tooltip("band:Q", format=".2f"),
+           alt.Tooltip("assays:Q", format=".2f"), alt.Tooltip("bal_acc:Q", format=".3f"),
+           alt.Tooltip("ci_lo:Q", format=".3f", title="95% CI low"),
+           alt.Tooltip("ci_hi:Q", format=".3f", title="95% CI high")]
+
+    lines = alt.Chart(adaptive).mark_line(strokeWidth=2).encode(x=x, y=y, color=color,
+                                                                 detail="policy:N")
+    dots = alt.Chart(pd.concat([adaptive, fixed])).mark_circle(size=80, opacity=1).encode(
+        x=x, y=y, color=color, tooltip=tip)
+    ci = alt.Chart(fixed).mark_rule(color=NEUTRAL, strokeWidth=2).encode(
+        x="assays:Q", y="ci_lo:Q", y2="ci_hi:Q")
+    names = alt.Chart(fixed).mark_text(align="left", dx=8, dy=-8, color="currentColor").encode(
+        x="assays:Q", y="bal_acc:Q", text="strategy:N")
+    st.altair_chart((ci + lines + dots + names).properties(height=380),
+                    width="stretch")
+    st.caption(f"n = {n} tumors ({n_pos} HER2-positive). Grey bars: 95% bootstrap CI for the "
+               "fixed strategies. Lines: adaptive policies across uncertainty bands.")
+    with st.expander("Table"):
+        st.dataframe(f.drop(columns=["subset", "label_set"]).round(3), hide_index=True)

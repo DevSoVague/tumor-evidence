@@ -1,0 +1,155 @@
+# Project plan (ground truth)
+
+> **Living document.** This is the current source of truth for what we're building, in what
+> order, and what's been decided. Update it whenever a decision changes. Do not keep separate
+> copies elsewhere. Last updated: **2026-12-02**.
+
+| Doc | What it answers |
+|---|---|
+| **This file** | Goals, schedule, status, decisions, open questions |
+| [FSD.md](FSD.md) | *Functional spec:* what each project does, from the viewer's side. Flows, screens, acceptance criteria |
+| [TSD.md](TSD.md) | *Technical spec:* how it works. Pipeline workflow, data, label rules, models, evaluation, Brev infrastructure |
+| [../README.md](../README.md) | Quickstart and commands |
+
+## The one-line pitch
+
+**Is the evidence enough to decide, and if not, what should happen next?** Both projects ask
+this question and share one codebase:
+
+1. **HER2: "Which test would you run next?"** A breast tumor's DNA result for HER2 is
+   ambiguous. Would revealing RNA or protein resolve it? Replay real tumors one assay at a
+   time and score each reveal strategy by **agreement with the clinical HER2 result vs. the
+   number of assays revealed**. *(Warm-up, about 3 days.)*
+2. **Tissue of origin with deferral.** Predict where a metastasis started from DNA and RNA,
+   or flag it for review when the evidence is weak. Train on TCGA primaries and test on
+   MET500 metastases. *(Main project.)*
+
+Shared machinery: calibrated probabilities, a decision threshold, and a "cost curve" showing
+what each extra step (one more assay, or one more deferred case) buys.
+
+## Constraints
+
+| Constraint | Value |
+|---|---|
+| Timeline | 2–3 weeks to demo-ready; a complete, honest project at the **end of week 2** |
+| Budget | **$100 Brev credit**. Stop the instance after every session |
+| Compute | Brev `te-dev`: GCP n2d-standard-8 (8 vCPU, 32 GiB, 128 GiB disk), CPU, ~$0.30/hr running, ~$0.03/hr stopped. Switch to the cheapest stoppable GPU (A10 / L40S) for week 2 if needed |
+| Stack | Python 3.12, uv, pandas, scikit-learn, Streamlit; RAPIDS (cudf/cuml) optional on GPU |
+| Data access | Open, processed data only. No dbGaP/EGA (approval wouldn't arrive in time) |
+| Audience | Interview demo: one real case where the next test changed the answer, then results across all held-out cases |
+
+## Schedule and status
+
+Legend: ✅ done · 🔄 in progress · ⬜ not started · ✂️ cut
+
+### Week 1: shared base + HER2
+
+| Day | Work | Done when | Status |
+|---|---|---|---|
+| 1 | Repo, `te` CLI, pinned data download, HER2 table + audit, Streamlit skeleton, Brev setup | `te her2 audit` runs on Brev | ✅ (Brev 2026-12-02: tests pass (24 then; 40 now), audit identical to laptop) |
+| 2 | HER2 models: one calibrated logistic regression per observed set {DNA}, {DNA+RNA}, {DNA+protein}, {all} | Calibration plots, CV AUC per set | ✅ AUC/Brier/ECE in `reports/her2_benchmark.md` (ECE ≤ 0.04); reliability plot pending |
+| 3 | Reveal policies (DNA only / always RNA / always protein / all / adaptive) and cost–agreement curve | Frontier plot with bootstrap CIs, split by `her2_decided_by` | ✅ original + strict labels; frontier chart in the app |
+| 4 | CPTAC replay, Streamlit reveal page, pick the interview case | Demo case chosen; page works through port-forward | ✅ page built + smoke-tested on Brev; featured cases X11BR019, X09BR004, X09BR007; visual check through port-forward pending |
+| 5 | Tissue of origin: download TCGA pan-cancer + MET500, audit counts by type × biopsy organ × library | Class list frozen | ⬜ |
+
+### Week 2: tissue of origin
+
+| Day | Work | Done when | Status |
+|---|---|---|---|
+| 6 | Harmonize TCGA + MET500 RNA (gene intersection, per-sample rank normalization), DNA features | PCA colored by cohort: the two cohorts mix | ⬜ |
+| 7–8 | DNA-only, RNA-only and combined models on TCGA CV; calibration | Internal results | ⬜ |
+| 8 | **Freeze**: write `configs/frozen.yaml` (classes, genes, model, deferral threshold) | Committed before any MET500 prediction | ⬜ |
+| 9–10 | MET500 external test: top-1/top-2, risk–coverage, by biopsy organ, out-of-scope deferral, liver-gene ablation | All result figures | ⬜ |
+| | **End of week 2: complete, honest project** | | |
+
+### Week 3: polish (optional)
+
+| Day | Work | Status |
+|---|---|---|
+| 11–12 | Case-review Streamlit page; polish both pages; demo runs from a clean clone | ⬜ |
+| 13 | Stretch: conformal prediction sets + coverage under shift; GPU path timing | ⬜ |
+| 14–15 | Write-up (results table, limitations), rehearse the 30s / 90s / 5-min story | ⬜ |
+
+## What we know so far (from the first audit, 2026-12-01)
+
+| | CPTAC 2020 | TCGA BRCA |
+|---|---|---|
+| Usable tumors (3 assays + definite label) | 95 | 762 |
+| …HER2-positive | **13** | **164** |
+| DNA amplified, clinically negative | 4 | 10 |
+| HER2-positive without DNA amplification | 0 | **76** |
+| Labels decided by FISH (a DNA test) | n/a | 190 |
+
+- CPTAC is too small to develop on. **Develop on TCGA, replay on CPTAC.**
+- Early demo candidates: **X11BR019** and **X03BR013** (CPTAC), superseded by the three cases below. DNA is amplified and protein is
+  low, and the clinic called both negative, so protein got it right.
+- The 76 TCGA HER2-positive tumors without amplification are where revealing the next
+  assay should matter most.
+
+### First benchmark run (2026-12-02, Brev): TCGA clinical labels limit the result
+
+- On TCGA, every model reaches only **AUC ~0.80**, and revealing RNA or protein adds
+  **nothing** over DNA (balanced accuracy 0.753 → 0.747). On CPTAC, with centrally reviewed
+  labels, single assays reach **AUC 0.96–0.99**.
+- The cause is the reference label, not the code. The 76 "positive without amplification"
+  TCGA tumors look like negatives on **all three** assays: median RNA z 0.18, median protein
+  z −0.06. Only 11 of 76 rise above the 95th percentile of negatives on RNA or protein.
+- The clinical record contradicts itself: 9 tumors labeled positive have **IHC score 1+**,
+  which is negative by definition, and 29 are "FISH positive" with no research amplification.
+- **Done (same day):** added a *strict* clinical label (`tcga_strict_label`: internally
+  consistent IHC score + status + FISH status + ratio, clinical fields only). Results:
+
+| TCGA labels | n (HER2+) | Single-assay AUC DNA / RNA / protein | Balanced acc: DNA only → everything |
+|---|---|---|---|
+| original | 762 (164) | 0.80 / 0.81 / 0.76 | 0.75 → 0.75 |
+| strict | 459 (88) | 0.92 / 0.93 / 0.86 | 0.85 → 0.86 |
+| *CPTAC (central review)* | *95 (13)* | *0.99 / 0.96 / 0.95* | *0.96 → 0.96* |
+
+- **Reading:** DNA already settles most tumors. The extra assays matter only in a small
+  DNA-uncertain group: 26 strict TCGA tumors, where adding RNA moves balanced accuracy from
+  0.60 to 0.65, with wide CIs. Even under strict labels, 24 of 88 positives show no research
+  DNA amplification. 15 of those are FISH-amplified, which points to a different tumor block
+  or region being tested, and only 9 show RNA or protein signal.
+- **Interview framing:** *"The next test matters for a small, identifiable group. Most of
+  the remaining error is in the reference label, and here is how large that ceiling is."*
+  Demo cases (CPTAC, models trained on strict TCGA): **X11BR019** (DNA 45% → protein 32%,
+  clinic negative), **X09BR004** (RNA would drop 96% → 59%; protein holds 96%; clinic
+  positive), **X09BR007** (honest miss).
+
+## Decisions log
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-12-01 | Build **both** projects with one shared pipeline; HER2 first as a warm-up | User choice; shared calibration and cost-curve code |
+| 2026-12-01 | HER2 develops on **TCGA BRCA**, replays on **CPTAC 2020** | CPTAC has only 13 usable positives |
+| 2026-12-01 | Use the legacy **`brca_tcga`** study, not the Pan-Cancer Atlas study | Only `brca_tcga` has the HER2 IHC and FISH fields |
+| 2026-12-01 | Record **which clinical test decided** each label; report results split by it | FISH is a DNA test, so FISH-decided labels favor DNA |
+| 2026-12-01 | Pin cBioPortal datahub to commit `5e7f0d2a…` | Laptop and Brev get identical inputs |
+| 2026-12-01 | Run on **NVIDIA Brev**; RAPIDS optional; code identical on CPU | User requirement; GPU not needed for HER2 |
+| 2026-12-02 | Brev `te-dev` = CPU n2d-standard-8, 128 GiB disk (64 not offered) | Cheapest stoppable option; disk bills while stopped |
+| 2026-12-02 | Code lives on the laptop (source of truth), synced to Brev with rsync | A deleted instance never loses work |
+| 2026-12-02 | On Brev, call `uv run …` directly, not `make` | The Brev VM image has no `make` installed |
+| 2026-12-02 | Add **I-SPY 2 (GEO GSE196096 / GSE196093)** as an independent **RNA-vs-protein** check (no copy number) | Pretreatment RNA + protein + clinical HER2 for ~736 patients; not yet downloaded or verified by us |
+| 2026-12-02 | Drop **APOLLO-BRCA-1** | Copy number is controlled access |
+| 2026-12-02 | CPTAC/TCGA 2016 only if its tumors are excluded from TCGA training | Its tumors are TCGA tumors |
+| 2026-12-02 | TCGA HER2 benchmark reported on **original and strict** labels; strict is the default for the demo models | Original labels cap AUC at ~0.80 |
+| 2026-12-02 | Headline HER2 subgroup: the **76** TCGA positives without high-level amplification (47 IHC-decided; 49 of the 76 have neutral or lost ERBB2 DNA) | Where revealing the next assay can matter; verified on Brev |
+
+## Open questions
+
+| Question | Blocks | Default if not answered |
+|---|---|---|
+| Push the repo to a private GitHub repo? | Nothing (rsync works) | rsync from laptop |
+| ~~Benchmark TCGA on a high-confidence clinical label?~~ | — | Done 2026-12-02: both reported |
+| Equivocal HER2 tumors (CPTAC 8, TCGA 21): exclude, or use as a held-out "hard cases" set? | Day 3 | Exclude from scoring; show in the demo |
+| HER2-low (IHC 1+/2+, FISH−) as a third class? | Nothing; stretch goal | No |
+| Which 4–6 cancer types for tissue of origin? | Day 5 | Decided by MET500 counts (each needs ≥ ~20 samples) |
+| Are MET500 expression and labels downloadable as open processed files? | Day 5 | Verify first; fallback list in [TSD.md](TSD.md#project-b-tissue-of-origin-planned) |
+| Need a GPU instance in week 2? | Day 7 | Only if CPU training takes over ~10 min per run |
+
+## Rules we agreed on
+
+- Never tune anything on MET500 or on the CPTAC replay. Freeze first.
+- Every number gets an *n* next to it and a bootstrap CI.
+- Standardize within a cohort; never pool raw values across cohorts or platforms.
+- `brev stop te-dev` at the end of every session.
