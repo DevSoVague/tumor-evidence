@@ -472,3 +472,25 @@ Started: 2026-12-02 10:37 EST · Finished: 10:43 EST
   that is a reading of the plot, not an experiment.
 - **Gaps:** I-SPY 2 and conformal prediction still not started. The Origin page explainer has
   not been re-read in a browser.
+
+## 2026-12-02 · I-SPY 2 independent HER2 check (agent run, reviewed)
+
+Started: 2026-12-02 10:46 EST · Agent finished: 10:54 EST · Reviewed and committed: 10:55 EST
+
+- **Agent run** (`src/tumor_evidence/exploratory/ispy2.py`; source URLs are module constants,
+  **not** in `configs/`, which is frozen):
+  - 10:47:23–10:47:32 EST: downloads on `te-dev` (9 s) into `data/raw/ispy2/` with
+    MANIFEST.json: GSE196093 series matrix, GPL28470, the GSE194040 gene-level matrix
+    (49 MB) and two series matrices.
+  - 15:51:45 UTC: first run (38 s); 15:53:03 UTC: final run (37 s) after wording fixes.
+- **Accessions:** GSE196096 is a SuperSeries pointing to GSE194040 (mRNA, 988 arrays, 987
+  patients) and GSE196093 (RPPA, 736 patients, 139 endpoints). Total HER2 = `ERBB2.total`
+  (Dako A0485).
+- **Join:** 736 patients have all three, 224 HER2+. Labels agree between the two releases for
+  all 736.
+- **Result:** AUC RNA 0.933 (0.908–0.955), protein 0.945 (0.922–0.964), paired protein − RNA
+  +0.012 (−0.003 to +0.028): no clear winner. Protein added to RNA: AUC +0.012 (+0.003 to
+  +0.021), balanced accuracy +0.005 (−0.007 to +0.016).
+- **Review (main session):** re-ran on `te-dev`; the report reproduced identically. ruff and 5
+  pytest tests pass for the new files. `require_frozen()` still passes (freeze `f70165f`).
+- **Caveat:** whether TargetPrint (mRNA) ever decided a clinical label is unknown.

@@ -203,6 +203,23 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started · ✂️ cut
   because of liver tissue. Confidence alone can't tell an untrained cancer type from a trained
   one."*
 
+### Exploratory: I-SPY 2 independent HER2 check (`reports/her2_ispy2.md`)
+
+- GEO GSE196093 (RPPA, 736 patients) + GSE194040 (Agilent mRNA), joined to clinical HER2 1/0:
+  **736 patients, 224 HER2+**. No copy number, so this tests RNA vs protein only.
+- AUC alone: RNA **0.933** (0.908–0.955), total protein **0.945** (0.922–0.964); paired
+  protein − RNA **+0.012** (−0.003 to +0.028). No clear winner. On TCGA strict, protein lost
+  (−0.074); here it doesn't.
+- Adding protein to RNA (5-fold CV): AUC +0.012 (+0.003 to +0.021), balanced accuracy +0.005
+  (−0.007 to +0.016). In the RNA-uncertain group (n=119, 41 HER2+): +0.020 (−0.042 to +0.085).
+- Reading: the TCGA protein deficit looks platform-specific (bulk RPPA there; RPPA on
+  microdissected tumor epithelium here). Across three cohorts, a second assay helps little once
+  one good assay is in hand.
+- Caveats: clinical HER2 is 1/0 only (IHC 3+ or FISH+, per Wolf 2022). TargetPrint (an mRNA
+  array assay) was also used in the trial, and whether it ever decided a label is unknown; if
+  it did, RNA has a built-in edge. 34 of 224 HER2+ look negative on both assays (27 HR+),
+  echoing TCGA's "positive but looks negative" group (ad hoc, not in the report).
+
 ### Exploratory: distance-based detector for untrained cancers (negative result, `reports/origin_exploratory_ood.md`)
 
 - Question: does a distance score (Mahalanobis, nearest class centre, in the frozen model's own
