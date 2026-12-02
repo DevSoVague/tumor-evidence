@@ -8,15 +8,20 @@ Last updated: **2026-12-02**
 
 ## Status
 
-Week 1, days 1–4 (shared base + HER2 warm-up) are done on the Brev CPU instance `te-dev`. We
-have a pinned data pipeline, a HER2 table and audit, a reveal benchmark on two TCGA label
-sets plus an external CPTAC replay, and a Streamlit replay page. The main finding is that the
-**TCGA clinical labels, not the models, limit HER2 accuracy**: AUC ~0.80 on the original
-labels vs. ~0.92 on a stricter, internally consistent label. Three small items from days 2–4
-are still open (reliability plot, browser check of the replay page, a demo case that flips
-at 0.5). See [Known gaps](#known-gaps--not-yet-done). **Next: day 5, tissue of origin.**
-Download TCGA pan-cancer + MET500, audit counts by cancer type × biopsy organ × library, and
-freeze the class list.
+**HER2 (the smaller benchmark) is done.** Days 1–4 ran on the Brev CPU instance `te-dev`:
+pinned data, a HER2 table and audit, a reveal benchmark on two TCGA label sets plus an
+external CPTAC replay, and a Streamlit replay page with a results chart and calibration
+plot. The only HER2 item left is a browser check of the page.
+
+**Tissue of origin (the main project) is on day 6.**
+- Day 5 is done: open data sources are pinned, the audit has been reproduced, and the user
+  approved 5 in-scope classes and 3 out-of-scope ones.
+- The day 7–9 evaluation toolkit and the freeze guard are built ahead of time.
+- **No GPU is needed:** a full-size 5-fold CV takes 49 s on CPU.
+- An agent is building the day-6 feature table. Its work is uncommitted until reviewed.
+
+Code is in the private GitHub repo `DevSoVague/tumor-evidence`. A clean checkout reproduces
+all HER2 results byte for byte.
 
 ## Timeline
 
@@ -33,6 +38,16 @@ freeze the class list.
 | 2026-12-02 | Day 2–3: `te her2 benchmark`: 4 logistic models (D, D+R, D+P, D+R+P), fixed and adaptive reveal policies, bootstrap CIs, CPTAC replay | Original TCGA labels capped AUC at ~0.80, and revealing RNA/protein added nothing |
 | 2026-12-02 | Diagnosed the cap as label noise and added `tcga_strict_label` (clinical fields only) | Strict labels lift TCGA AUC to 0.92 / 0.93 / 0.86 (DNA/RNA/protein). Both label sets are now reported; strict is the default for the demo |
 | 2026-12-02 | Day 4: built `app/pages/1_HER2_replay.py`; picked featured cases X11BR019, X09BR004, X09BR007 | Smoke-tested with Streamlit AppTest on Brev. **Not yet opened in a browser** |
+| 2026-12-02 | Wrote this log; fixed 11 doc/code mismatches it found (test counts, calibration wording, adaptive-policy wording, README/Makefile/setup missing the benchmark, GPU vs CPU) | Docs match the code again |
+| 2026-12-02 | Created private GitHub repo `DevSoVague/tumor-evidence`; rewrote history to remove Claude co-author lines (user preference) | Instance deletion or credit run-out can't lose code |
+| 2026-12-02 | Verified ChatGPT's review: strict label **never relabels** (458 shared tumors, 0 flips); adaptive policy chose RNA every time | Headline corrected: the AUC rise comes from *which* tumors are scored |
+| 2026-12-02 | HER2 fixes: replay keeps click order, Start over resets reveals and answer (and a crash when protein came first); IHC / FISH / IHC+FISH subsets; reliability plot | FISH-decided labels turned out the **hardest** for DNA (BA 0.71) |
+| 2026-12-02 | Decision: **tissue of origin is the main project**, HER2 the smaller finished benchmark; days 5–10 refined (unique patients, paired RNA+DNA, freeze with commit hash, liver flagship figure) | From the ChatGPT review |
+| 2026-12-02 | Day 5 (agent): open sources found and pinned; `te fetch origin`, `te origin audit`; audit re-run by me, identical | 496 of 500 MET500 patients have RNA + DNA from the same biopsy; 19,063 shared genes |
+| 2026-12-02 | **Classes approved by the user**: in scope breast, prostate, sarcoma, lung NSCLC, esophagogastric; out of scope cholangio, bladder, melanoma | 277 in-scope MET500 patients; 74 in-scope liver biopsies |
+| 2026-12-02 | Clean-checkout test: `git archive HEAD` → fresh folder on `te-dev` → setup → all HER2 reports | **Byte-identical** in 71 s; inputs' sha256 identical |
+| 2026-12-02 | Built ahead: `origin/evaluate.py` (day 7–9 toolkit) and `origin/freeze.py` (no MET500 prediction unless `frozen.yaml` is committed and pushed) | Full-size CPU timing: 5-fold CV **49 s**, 4.5 GB → **no GPU needed** |
+| 2026-12-02 | Day 6 started (agent): feature table, exclusion summary, leakage check, PCA | In progress, uncommitted |
 
 ## What we learned
 
@@ -71,6 +86,26 @@ TCGA 5-fold stratified CV, seed 0; CPTAC = models refit on all TCGA, applied unc
 group. Most of the remaining error is in the reference label, and here is how large that
 ceiling is."*
 
+### Corrections and additions after the first benchmark
+
+| Finding | Number | What it means |
+|---|---|---|
+| The strict label only drops tumors | 458 tumors shared with the original set, **0 label flips**; 304 dropped | DNA AUC is 0.92 on the kept tumors even under original labels, **0.68 on the dropped 304**. The gain is about which tumors are scored; the filter may favor easier cases |
+| FISH-decided labels are hardest for DNA | DNA-only BA: IHC 0.75 (n=451), IHC+FISH 0.79 (n=121), **FISH only 0.71 (n=190)** | FISH is mostly ordered when IHC is equivocal (borderline tumors). The feared circularity didn't show up |
+| Adaptive = RNA-first here | At the TCGA-chosen band the policy chose RNA every time | "Choosing" added nothing over a fixed RNA-first order on this data |
+
+### Tissue of origin (from [reports/origin_audit.md](../reports/origin_audit.md))
+
+| Item | Value |
+|---|---|
+| MET500 | 500 patients, 496 with RNA, all 500 with WXS mutations; 372 have both polyA and capture runs; one run kept per patient (polyA first) |
+| Shared genes | 19,063 (same unit log2(FPKM+0.001), GENCODE v23; quantification differs, so per-sample ranks) |
+| In-scope MET500 patients with RNA | breast 91, prostate 91, sarcoma 49 (25 TCGA-like), lung NSCLC 26, esophagogastric 20 → 277 |
+| Out of scope | cholangio 24, bladder 16, melanoma 13 → 53 |
+| Liver biopsies (in scope) | 74 (breast 36, prostate 15, esophagogastric 12, sarcoma 8, lung 3) |
+| TCGA DNA gaps | Public MC3 lacks BRCA 281, COADREAD 167, OV 457 exomes |
+| Compute | 5-fold CV at full size: 49 s on CPU, 4.5 GB peak |
+
 ### Demo cases (CPTAC, models trained on strict TCGA)
 
 | Case | Story | Clinic |
@@ -89,11 +124,12 @@ it is not one of the featured cases in the app.
 | Command | What it's for |
 |---|---|
 | `uv run te doctor` | GPU, driver, RAPIDS, acceleration status, data dir, downloaded studies |
-| `uv run te fetch [study…]` | Download the pinned cBioPortal files (~450 MB); writes `MANIFEST.json` with URL, size, sha256 |
+| `uv run te fetch [source or project…]` | Pinned downloads with `MANIFEST.json` (URL, size, sha256). Default = HER2 (~450 MB); `te fetch origin` = tissue of origin (~1.3 GB, on Brev) |
 | `uv run te her2 build` / `audit` / `all` | Build the one-row-per-tumor HER2 table, then write the audit |
-| `uv run te her2 benchmark` | Models, reveal policies, frontier, CPTAC replay (not run by `brev_setup.sh` or `make`) |
+| `uv run te her2 benchmark` | Models, reveal policies, frontier, calibration, CPTAC replay (run by `make her2` and `brev_setup.sh`) |
+| `uv run te origin audit` | Tissue-of-origin counts by group × biopsy site × library × modality, TCGA coverage, gene overlap |
 | `uv run streamlit run app/Home.py` | The app on port 8501 |
-| `uv run pytest -q` | Tests: **40 pass** (2026-12-02, laptop) |
+| `uv run pytest -q` | Tests: **74 pass** on the committed code (2026-12-02) |
 | `make setup / data / her2 / app / test / lint` | Laptop shortcuts; no `make` on Brev |
 | `TE_ACCEL=auto\|on\|off` or `te --accel …` | RAPIDS `cudf.pandas` + `cuml.accel` when a GPU is present |
 
@@ -107,6 +143,8 @@ it is not one of the featured cases in the app.
 | `data/processed/her2_oof.parquet` | Per-tumor probabilities (TCGA out-of-fold + CPTAC replay, both label sets); feeds the replay page |
 | `reports/her2_audit.md` | Usable counts, DNA vs. clinical, label source, disagreement cases |
 | `reports/her2_benchmark.md` | Model quality, policy tables by subset, CPTAC replay, both label sets |
+| `reports/her2_calibration.csv` | Reliability-plot data per model and label set |
+| `reports/origin_audit.md`, `origin_met500_counts.csv` | Day-5 tissue-of-origin audit and full count table |
 | `reports/her2_frontier.csv` | Balanced accuracy vs. assays revealed, every strategy × band × subset × label set; feeds the results chart |
 
 ### Code
@@ -118,15 +156,16 @@ it is not one of the featured cases in the app.
 | `src/tumor_evidence/fetch.py`, `cbioportal.py` | Pinned downloads; readers for clinical tables and matrix rows |
 | `src/tumor_evidence/her2/labels.py` | `tcga_label`, `tcga_strict_label`, `cptac_label` |
 | `src/tumor_evidence/her2/build.py`, `audit.py`, `benchmark.py` | Table, audit, benchmark |
+| `src/tumor_evidence/origin/` | `sources.py`, `classes.py`, `audit.py` (day 5); `evaluate.py` (day 7–9 toolkit); `freeze.py` (freeze guard) |
 | `scripts/brev_setup.sh` | One-shot Brev setup: uv, env (GPU extra if a GPU exists), fetch, `her2 all`, doctor |
-| `tests/` | `test_labels.py`, `test_build.py`, `test_cbioportal.py`, `test_benchmark.py` |
+| `tests/` | HER2: `test_labels.py`, `test_build.py`, `test_cbioportal.py`, `test_benchmark.py`; origin: `test_origin.py`, `test_origin_evaluate.py`, `test_origin_freeze.py` |
 
 ### App pages
 
 | Page | What it shows |
 |---|---|
 | `app/Home.py` | Cohort counts, per-cohort assay units, disagreement tables, all tumors |
-| `app/pages/1_HER2_replay.py` | **Replay tab:** pick a tumor (featured first, then most DNA-uncertain), reveal RNA/protein, watch P(HER2+) update, see the adaptive policy's advice, show the clinical answer. **Results tab:** cost–agreement frontier with bootstrap CIs per subset. Sidebar: strict/original labels, CPTAC/TCGA tumors |
+| `app/pages/1_HER2_replay.py` | **Replay tab:** pick a tumor (featured first, then most DNA-uncertain), reveal RNA/protein, watch P(HER2+) update, see the adaptive policy's advice, show the clinical answer. **Results tab:** cost–agreement frontier with bootstrap CIs per subset (incl. IHC / FISH / IHC+FISH), plus a reliability plot. Reveals keep click order; Start over resets everything. Sidebar: strict/original labels, CPTAC/TCGA tumors |
 
 ## Infrastructure and cost habits
 
@@ -138,40 +177,23 @@ it is not one of the featured cases in the app.
 | Run the app (on `te-dev`) | `uv run streamlit run app/Home.py` |
 | View the app | `brev port-forward te-dev -p 8501:8501`, then http://localhost:8501 |
 | Start again | `brev start te-dev` |
+| Push code | `git push` (private repo `DevSoVague/tumor-evidence`; no Claude attribution in commits) |
 | **End of every session** | **`brev stop te-dev`** |
 
 - Budget: $100 credit. ~$0.30/hr running, ~$0.03/hr stopped (disk still bills).
 - Only `/home/ubuntu/workspace` survives a stop. Deleting the instance loses everything; the
   laptop copy is the source of truth.
 - `data/` is not in git or rsync. `te fetch` rebuilds byte-identical inputs in under a minute.
-- HER2 needs no GPU. Switch to the cheapest stoppable GPU (A10 / L40S) only if week-2
-  training takes over ~10 min per run.
+- **No GPU needed for either project**: full-size tissue-of-origin CV takes 49 s on CPU.
 
 ## Known gaps / not yet done
 
 | Gap | Detail |
 |---|---|
-| Reliability plot | ECE and Brier are reported; the plot itself (FSD A3) is pending |
-| Browser check | Replay page passed an AppTest smoke test on Brev but has not been viewed through `brev port-forward` (FSD A5) |
-| No flip at 0.5 on CPTAC | With strict labels and the TCGA-chosen band (0.05), no CPTAC tumor flips to the correct call (FSD A6). The demo leans on X11BR019's probability drop and X09BR004's assay choice instead |
-| Split by `her2_decided_by` | The plan says to split results by which test decided the label; the benchmark splits by label set and subset, not by IHC vs. FISH. No IHC/FISH toggle in the app |
-| Calibration method | Models are plain logistic regression (standardized inputs); the planned Platt/isotonic calibration step was not added |
-| Benchmark not in setup | `brev_setup.sh` and the Makefile do not run `te her2 benchmark`; on a fresh box the replay page shows "No benchmark yet" until it is run |
-| Equivocal tumors | CPTAC 8, TCGA 21 excluded from scoring; not yet shown as "hard cases" in the demo |
-| I-SPY 2 | GSE196096 / GSE196093 listed as an RNA-vs-protein check; not downloaded or verified |
-| No commits, no remote | The repo is `git init`-ed with no commits yet; code exists only on the laptop and `te-dev`. Pushing to a private repo is an open question |
-| Tissue of origin | Days 5–10 not started; MET500 open-file availability still to verify |
-
-### Fixed right after this log was written (2026-12-02)
-
-- Docs now say 40 tests. TSD §2 describes the benchmark as built: plain logistic regression
-  with no separate calibration step (ECE ≤ 0.04), and the symmetric band with
-  nearest-neighbor assay choice.
-- FSD A4 is marked partial: the IHC/FISH split and its app toggle aren't built. The "hard
-  case" button wording now matches the app.
-- The root README lists `te her2 benchmark` and the replay page, and describes `te-dev` as a
-  CPU instance. `make her2` and `scripts/brev_setup.sh` now also run the benchmark, so a
-  fresh box has data for the replay page.
-- The plan marks X03BR013 as an early candidate, replaced by X11BR019 / X09BR004 / X09BR007.
-- Still open: the pandas 3.0.x pin lives only in `uv.lock` (fine while installs use
-  `--locked`); git has no commits or remote yet; the IHC/FISH split.
+| Browser check | Replay page passes AppTest (both reveal orders, Start over) on Brev but hasn't been viewed through `brev port-forward` (FSD A5) |
+| No flip at 0.5 on CPTAC | No CPTAC tumor flips to the correct call; the demo uses X11BR019's probability drop and X09BR004's assay choice |
+| Equivocal tumors | CPTAC 8, TCGA 21 excluded from scoring; not yet shown as hard cases |
+| I-SPY 2, conformal prediction | Stretch only, after tissue of origin runs end to end |
+| Day 6 | Feature table in progress (agent); needs review, then commit |
+| Days 7–10 | Not started. Toolkit and freeze guard are ready; `frozen.yaml` not yet written |
+| pandas pin | 3.0.x lives only in `uv.lock`; fine while installs use `--locked` |
