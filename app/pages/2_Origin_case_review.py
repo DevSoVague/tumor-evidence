@@ -106,11 +106,12 @@ with review_tab:
         answered = float(r["p"].iloc[0]) >= threshold
         chart = alt.Chart(r).mark_bar(color=color, cornerRadiusEnd=4, height=16).encode(
             x=alt.X("p:Q", scale=alt.Scale(domain=[0, 1]), title="Probability"),
-            y=alt.Y("origin:N", sort="-x", title=None),
+            y=alt.Y("origin:N", sort="-x", title=None,
+                    axis=alt.Axis(labelOverlap=False, labelLimit=170)),
             tooltip=["origin:N", alt.Tooltip("p:Q", format=".3f")])
         rule_line = alt.Chart(pd.DataFrame({"x": [threshold]})).mark_rule(
             strokeDash=[4, 4], color=NEUTRAL).encode(x="x:Q")
-        col.altair_chart((chart + rule_line).properties(height=170), width="stretch")
+        col.altair_chart((chart + rule_line).properties(height=210), width="stretch")
         verdict = (f"**Answer: {r['origin'].iloc[0]}** ({r["p"].iloc[0]:.0%} ≥ {threshold:.4g})"
                    if answered else
                    f"**Defer to review** (top {r["p"].iloc[0]:.0%} < {threshold:.4g})")

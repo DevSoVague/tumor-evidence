@@ -375,3 +375,27 @@ Started: 2026-12-02 09:45 EST · Finished: 2026-12-02 09:56 EST (te-dev UTC: 14:
 **Correction (appended 09:52 EST):** the day-10 entry's times run a few minutes late. The
 fresh-clone check finished before 09:51 EST, and the day-10 docs commit `0f73819` is
 09:51 EST. "Finished: 09:56" should read about 09:51.
+
+## 2026-12-02 · Browser check of the case-review page, label fix, interview script
+
+Started: 2026-12-02 10:15 EST · Finished: about 10:30 EST
+
+- **~10:12 EST:** `te-dev` restarted for the browser check; code synced with rsync (the new
+  page existed only on the laptop and GitHub until then). The user started Streamlit and the
+  port-forward in two terminals.
+- **~10:15:** the user viewed `Origin case review` on MO_1536 (the confident miss) and said it
+  looked good. From the screenshot: each bar chart showed only 3 of 5 class labels (Altair
+  hides overlapping labels), so "Lung (NSCLC)" and "Esophagus / stomach" were missing on the
+  RNA chart. Fixed with `labelOverlap=False` and a taller chart (`app/` only, so the freeze
+  guard is unaffected). AppTest: no exceptions. **Not re-viewed in a browser yet.**
+- **~10:22:** Streamlit and the tunnel had dropped (the user's terminal had ended, health check
+  failed). Restarted Streamlit in the background with `nohup` on `te-dev` and reopened the
+  tunnel; health check from the laptop returned 200.
+- **User decision:** keep `te-dev` running for now.
+- **Written:** `docs/INTERVIEW.md` (30 s / 90 s / 5 min scripts and likely questions), using
+  only numbers from the reports. Plan and FSD updated: case-review page viewed in a browser;
+  the HER2 replay page is **still unchecked** in a browser.
+- **Gaps:** HER2 replay browser check; re-check of the case-review labels; distance-based
+  out-of-scope detector, I-SPY 2 and conformal prediction not started. Any new exploratory
+  code must live **outside `src/tumor_evidence/origin/`**, because changes there after the
+  freeze make `te origin external` refuse to run.

@@ -8,6 +8,7 @@
 |---|---|
 | **This file** | Goals, schedule, status, decisions, open questions |
 | [FSD.md](FSD.md) | *Functional spec:* what each project does, from the viewer's side. Flows, screens, acceptance criteria |
+| [INTERVIEW.md](INTERVIEW.md) | 30 s / 90 s / 5 min scripts and likely questions, from verified numbers |
 | [TSD.md](TSD.md) | *Technical spec:* how it works. Pipeline workflow, data, label rules, models, evaluation, Brev infrastructure |
 | [../README.md](../README.md) | Quickstart and commands |
 
@@ -66,7 +67,7 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started · ✂️ cut
 
 | Day | Work | Status |
 |---|---|---|
-| 11–12 | Case-review Streamlit page; polish both pages; demo runs from a clean clone | 🔄 case-review page built + script-tested (`c04bac2`); browser check pending; demo runs from a clean clone ✅ |
+| 11–12 | Case-review Streamlit page; polish both pages; demo runs from a clean clone | 🔄 case-review page built, script-tested **and viewed in a browser by the user** (10:2x EST, via port-forward; chart-label fix applied); HER2 replay page browser check still pending; interview script written (`docs/INTERVIEW.md`); demo runs from a clean clone ✅ |
 | 13 | Stretch: conformal prediction sets + coverage under shift; GPU path timing | ⬜ |
 | 14–15 | Write-up (results table, limitations), rehearse the 30s / 90s / 5-min story | ⬜ |
 

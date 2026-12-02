@@ -128,7 +128,7 @@ flowchart TD
 | B2 | Class list (4–6 types) and out-of-scope set chosen from the audit | ✅ approved 2026-12-02: 5 in scope, 3 out of scope |
 | B3 | `configs/frozen.yaml` committed **before** any MET500 prediction | ✅ freeze commit `f70165f` (2026-12-02); guard also covers code and model hashes |
 | B4 | All five results above produced, with n and CIs | ✅ `reports/origin_external.md` (A1–A10), reproduced from a fresh clone |
-| B5 | Case-review page works end to end through `brev port-forward` | 🔄 `app/pages/2_Origin_case_review.py` script-tested (featured liver pair MO_1355 / MO_1416, confident miss MO_1536); browser check pending |
+| B5 | Case-review page works end to end through `brev port-forward` | 🔄 `app/pages/2_Origin_case_review.py` script-tested (featured liver pair MO_1355 / MO_1416, confident miss MO_1536) and viewed in a browser through the Brev port-forward on 2026-12-02 (looked right; fixed hidden bar labels) |
 | B6 | Limitations stated: known-origin metastases ≠ cancer of unknown primary | ✅ limitations section of the external report |
 
 ## Out of scope
