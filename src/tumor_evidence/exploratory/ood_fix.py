@@ -293,7 +293,7 @@ def _figure(scores: pd.DataFrame, raw: list[dict], plt) -> None:
     a2.axvline(0.5, color=GREY, lw=0.8, ls="--")
     a2.set_yticks(ypos, [names[k] for k in labels], fontsize=8)
     a2.set(xlabel="AUROC (95% bootstrap CI); 0.5 = chance", title="All candidates, MET500")
-    a2.legend(frameon=False, fontsize=7.5, loc="lower right")
+    a2.legend(frameon=False, fontsize=7.5, loc="upper center", bbox_to_anchor=(0.5, -0.12))
     fig.savefig(paths.REPORTS_DIR / "origin_exploratory_ood_fix.png", dpi=150)
     plt.close(fig)
 

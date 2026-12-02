@@ -203,6 +203,30 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started · ✂️ cut
   because of liver tissue. Confidence alone can't tell an untrained cancer type from a trained
   one."*
 
+### Exploratory: why the detector failed, fixes, conformal sets (`reports/origin_exploratory_{ood_diagnosis,ood_fix,conformal}.md`)
+
+- **Why distance failed (measured):** going from primary to metastasis moves *every*
+  metastasis away from TCGA. Median distance: TCGA held-out 6.52, in-scope metastases 9.19
+  (+2.67, CI 2.41–2.95), untrained 9.47 (only +0.28 more, CI −0.01 to 0.73). Distance mostly
+  measures metastasis-ness (TCGA vs MET500 in-scope AUROC 0.91). Untrained cancers sit
+  **between** two trained classes (bile duct ↔ esophagogastric, bladder ↔ lung, melanoma ↔
+  sarcoma), not farther out, so a nearest-class distance can't see them. Organ, liver
+  admixture and library did **not** explain it.
+- **Fixes (plan committed `e4ea3d8` at 10:55:55 EST, before any run):** none beats confidence
+  (AUROC 0.72). Max-logit 0.70, energy 0.69, relative Mahalanobis 0.58, kNN 0.60. Calibrating
+  on labelled metastases (cross-fitted) gives 0.68 out-of-scope / **0.71** all-untrained vs 0.68,
+  but every CI vs confidence includes 0. "Most promising, needs a separate test": max-logit
+  (pre-set rule). A post-hoc lead, not tested: the nearest/2nd-nearest distance ratio
+  (AUROC 0.75 descriptively).
+- **Conformal sets (α = 0.10):** on TCGA held-out, coverage is 89.9% (LAC) / 90.0% (APS) as
+  designed. On metastases, **calibrated on TCGA, the guarantee breaks:** LAC coverage 4.3%
+  (95.7% empty sets); APS covers 97.8% only by returning 4 of 5 classes. **Calibrated on
+  metastases (cross-conformal), coverage returns to 91.0%** (LAC, mean set size 1.36; liver
+  82.4% still below target). No empty-set "none of these" signal for untrained cases (0 of 219).
+- **Interview point:** a model calibrated on primaries is overconfident on metastases. A
+  small labelled set of metastases restores honest uncertainty, but nothing here reliably
+  flags an untrained cancer type.
+
 ### Exploratory: I-SPY 2 independent HER2 check (`reports/her2_ispy2.md`)
 
 - GEO GSE196093 (RPPA, 736 patients) + GSE194040 (Agilent mRNA), joined to clinical HER2 1/0:

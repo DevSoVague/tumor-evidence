@@ -494,3 +494,27 @@ Started: 2026-12-02 10:46 EST · Agent finished: 10:54 EST · Reviewed and commi
 - **Review (main session):** re-ran on `te-dev`; the report reproduced identically. ruff and 5
   pytest tests pass for the new files. `require_frozen()` still passes (freeze `f70165f`).
 - **Caveat:** whether TargetPrint (mRNA) ever decided a clinical label is unknown.
+
+## 2026-12-02 · Detector diagnosis, fixes, conformal sets (agent run, reviewed)
+
+Started: 2026-12-02 10:46 EST · Agent finished: 11:05 EST · Reviewed and committed: 11:07 EST
+
+- **Plan before running:** `e4ea3d8` at 10:55:55 EST (plan file, `ood_fix.py`,
+  `frozen_inputs.py`), pushed; first run 15:57:39 UTC (10:57:39 EST). After the plan
+  commit, `ood_fix.py` changed only in the legend position; the rerun gave identical numbers.
+- **Runs on `te-dev` (UTC):** diagnosis 15:56:31–15:57:39 (68 s, 4.0 GB); fixes
+  15:57:39–15:59:40 (120 s); conformal 15:59:40–15:59:44 (4 s); plotting-only reruns
+  16:00–16:04, same numbers.
+- **Diagnosis:** median distance TCGA held-out 6.52, in-scope metastases 9.19, untrained
+  9.47. Untrained cancers sit between two trained classes; organ, liver and library are not
+  the cause.
+- **Fixes:** confidence AUROC 0.722 is not beaten. Max-logit 0.695, energy 0.688, RMD 0.577,
+  kNN 0.600; metastasis-calibrated 0.684 (out of scope) / 0.712 (all untrained); every CI vs
+  confidence includes 0.
+- **Conformal (α=0.10):** TCGA 89.9–90.0%; MET500 with TCGA calibration LAC 4.3%, APS 97.8% at
+  4 classes per set; MET500 cross-conformal LAC 91.0% (set size 1.36), liver 82.4%; untrained
+  0/219 empty sets.
+- **Review (main session):** plan commit predates the first run (checked). Conformal re-run on
+  `te-dev` gave identical numbers; only the runtime line differed. 121 pytest pass, ruff
+  clean. `require_frozen()` still passes (freeze `f70165f`).
+- **Not tested:** the nearest/2nd-nearest distance ratio (AUROC 0.75), found after the fact.
