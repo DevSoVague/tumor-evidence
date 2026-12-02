@@ -9,6 +9,7 @@
     te origin liver-genes     liver-gene list for the ablation, TCGA normals only -> configs/
     te origin train           day 7: TCGA-only nested CV -> reports/origin_tcga.md
     te origin fit-final       day 8: fit the frozen recipe on all TCGA -> models/origin/
+    te origin write-frozen    day 8: configs/frozen.yaml for the committed code + models
     te origin external        days 9-10: frozen models on MET500 (refuses unless frozen)
 
 Only the stdlib and `accel` are imported at module level: GPU acceleration has to be
@@ -43,7 +44,9 @@ def main(argv: list[str] | None = None) -> int:
     her2_p.add_argument("--cohorts", nargs="*", help="cohort names (default: all)")
     origin_p = sub.add_parser("origin", help="tissue-of-origin project")
     origin_p.add_argument(
-        "action", choices=["audit", "features", "liver-genes", "train", "fit-final", "external"]
+        "action",
+        choices=["audit", "features", "liver-genes", "train", "fit-final", "write-frozen",
+                 "external"],
     )
     args = parser.parse_args(argv)
 
@@ -73,9 +76,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "origin":
         import importlib
 
-        module = {"audit": "audit", "features": "features", "liver-genes": "liver",
-                  "train": "train", "fit-final": "final", "external": "external"}[args.action]
-        importlib.import_module(f"tumor_evidence.origin.{module}").run()
+        module, func = {"audit": ("audit", "run"), "features": ("features", "run"),
+                        "liver-genes": ("liver", "run"), "train": ("train", "run"),
+                        "fit-final": ("final", "run"), "write-frozen": ("final", "write_frozen"),
+                        "external": ("external", "run")}[args.action]
+        getattr(importlib.import_module(f"tumor_evidence.origin.{module}"), func)()
         return 0
     parser.error(f"unknown command {args.command}")
     return 2

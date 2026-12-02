@@ -198,6 +198,8 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started · ✂️ cut
 | 2026-12-02 | Final recipe: RNA C=0.01, 5,000 top-variance genes; DNA C=0.01, all 300 features (lowest mean outer log loss). Early fusion **not run** | RNA grid differences are tiny (log loss 0.010–0.014); late fusion was the planned design |
 | 2026-12-02 | **Primary model for answer-or-defer = RNA-only** (pre-set rule: combined unless RNA-only has higher paired nested top-1). Combined and DNA-only are still reported with their own frozen thresholds | RNA 99.7% vs combined 99.5% on the same 3,043 patients |
 | 2026-12-02 | Deferral thresholds from the final recipe's 5-fold out-of-fold probabilities at 80% coverage: RNA 0.99981, DNA 0.38847, combined 0.98572 | Chosen on TCGA only; frozen on day 8 |
+| 2026-12-02 | **Deferral analysis pre-registered in two more forms before the freeze** (frozen.yaml `analyses` A5, A8): PRIMARY = threshold-free MET500 risk–coverage curve, AURC and accuracy at 50/80/100% coverage; the TCGA 80% threshold kept and reported (coverage it actually achieves, accuracy among answered); SECONDARY = a label-free threshold from MET500's own in-scope top-class probabilities (80% answered, no correctness labels); out-of-scope answer rate at both thresholds | TCGA is nearly separable (RNA threshold 0.9998), so its threshold is not expected to transfer; decided before any MET500 prediction |
+| 2026-12-02 | Final models fit on all TCGA (`te origin fit-final`, 63 s) and **committed** under `models/origin/` (RNA 400 KB, DNA 19 KB, RNA-without-liver 398 KB) with `MANIFEST.json`; copy in `data/processed/origin_models/` on te-dev | The frozen experiment survives instance deletion; sha256 recorded in `frozen.yaml` |
 
 ## Open questions
 

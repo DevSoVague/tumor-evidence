@@ -1,0 +1,69 @@
+{
+  "written_at": "2026-12-02T08:02:18+00:00",
+  "classes": [
+    "breast",
+    "prostate",
+    "sarcoma",
+    "lung_nsclc",
+    "esophagogastric"
+  ],
+  "models": {
+    "rna": {
+      "file": "rna.joblib",
+      "sha256": "ac0cc8b96c36ffe7702e513f485c0f601787da9b7a504f4b76543792adcd3f01",
+      "size_bytes": 399540,
+      "n_train": 3399,
+      "C": 0.01,
+      "n_genes": 5000,
+      "rank": true,
+      "seed": 0,
+      "temperature": 0.9113317472925058,
+      "n_input_features": 18489,
+      "input_features_sha256": "c6ec2ea9a35897180128b05be267d568339392e0ebd21ff94eb5cef09134d491",
+      "selected_features_sha256": "c7205f2ecb4ca91039718705ff911b295f078c1709cd3fa7890774833b20d1ee",
+      "train_top1_resubstitution": 0.9994115916446014
+    },
+    "rna_no_liver": {
+      "file": "rna_no_liver.joblib",
+      "sha256": "f52a74f3b62371b04b603d178964a95721250efef283468177a638b5e65de594",
+      "size_bytes": 398342,
+      "n_train": 3399,
+      "C": 0.01,
+      "n_genes": 5000,
+      "rank": true,
+      "seed": 0,
+      "temperature": 0.9052080139570176,
+      "n_input_features": 18260,
+      "input_features_sha256": "78fff8b155a4e28cc8ad9a04f9ffcf45d1d9c41dbce3a99927c05d853fa15a05",
+      "selected_features_sha256": "901c2e3fee86e142a6f7685bdee14452232f2299dcef4524be3d4bfbe961cdc4",
+      "train_top1_resubstitution": 0.9994115916446014
+    },
+    "dna": {
+      "file": "dna.joblib",
+      "sha256": "eb00631772f2ebc23a9e28de7316c110a100241b0b65455fb7f1dfc62d1658c0",
+      "size_bytes": 19053,
+      "n_train": 3100,
+      "C": 0.01,
+      "n_genes": null,
+      "rank": false,
+      "seed": 0,
+      "temperature": 1.0128468979668273,
+      "n_input_features": 300,
+      "input_features_sha256": "e1d7c43727897dc5cd2c2a7d49a29a26f815d47d230d357c7314ff54b4c356a7",
+      "selected_features_sha256": "e1d7c43727897dc5cd2c2a7d49a29a26f815d47d230d357c7314ff54b4c356a7",
+      "train_top1_resubstitution": 0.7280645161290322
+    }
+  },
+  "tcga_tmb_log10": {
+    "mean": 1.8803911683444055,
+    "sd": 0.520409323089295
+  },
+  "files_sha256": {
+    "models/origin/rna.joblib": "ac0cc8b96c36ffe7702e513f485c0f601787da9b7a504f4b76543792adcd3f01",
+    "models/origin/dna.joblib": "eb00631772f2ebc23a9e28de7316c110a100241b0b65455fb7f1dfc62d1658c0",
+    "models/origin/rna_no_liver.joblib": "f52a74f3b62371b04b603d178964a95721250efef283468177a638b5e65de594",
+    "models/origin/rna_input_genes.txt": "c6ec2ea9a35897180128b05be267d568339392e0ebd21ff94eb5cef09134d491",
+    "models/origin/rna_no_liver_input_genes.txt": "78fff8b155a4e28cc8ad9a04f9ffcf45d1d9c41dbce3a99927c05d853fa15a05",
+    "models/origin/dna_features.txt": "e1d7c43727897dc5cd2c2a7d49a29a26f815d47d230d357c7314ff54b4c356a7"
+  }
+}
