@@ -165,6 +165,34 @@ def read_mc3_counts(path: str | Path) -> pd.Series:
     return _count(df.drop_duplicates(), "sample", n_raw=len(df))
 
 
+def read_maf_calls(path: str | Path) -> pd.DataFrame:
+    """MAF variant rows -> sample_id, gene, variant_class (duplicate variants dropped as in
+    `read_maf_counts`). attrs["duplicates_dropped"] records how many rows were removed."""
+    cols = ["Hugo_Symbol", "Variant_Classification", "Tumor_Sample_Barcode", "Chromosome",
+            "Start_Position", "Reference_Allele", "Tumor_Seq_Allele2"]
+    df = pd.read_csv(path, sep="\t", comment="#", dtype=str, usecols=cols)
+    return _calls(df, "Tumor_Sample_Barcode", "Hugo_Symbol", "Variant_Classification",
+                  ["Chromosome", "Start_Position", "Reference_Allele", "Tumor_Seq_Allele2"])
+
+
+def read_mc3_calls(path: str | Path) -> pd.DataFrame:
+    """Xena MC3 rows -> sample_id, gene, variant_class (duplicate variants dropped)."""
+    df = pd.read_csv(path, sep="\t", dtype=str,
+                     usecols=["sample", "chr", "start", "reference", "alt", "gene", "effect"])
+    return _calls(df, "sample", "gene", "effect", ["chr", "start", "reference", "alt"])
+
+
+def _calls(df: pd.DataFrame, sample: str, gene: str, effect: str, variant: list[str]) -> pd.DataFrame:
+    n_raw = len(df)
+    df = df.drop_duplicates([sample, *variant])
+    out = pd.DataFrame(
+        {"sample_id": df[sample].to_numpy(), "gene": df[gene].to_numpy(),
+         "variant_class": df[effect].to_numpy()}
+    )
+    out.attrs["duplicates_dropped"] = n_raw - len(df)
+    return out
+
+
 def _count(df: pd.DataFrame, sample_col: str, *, n_raw: int) -> pd.Series:
     counts = df[sample_col].value_counts().rename("n_mutations")
     counts.index.name = "sample_id"

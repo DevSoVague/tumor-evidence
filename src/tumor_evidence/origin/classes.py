@@ -104,6 +104,22 @@ def is_tcga_like(group: str, oncotree: str | None) -> bool:
     return codes is None or oncotree in codes
 
 
+# Approved by the user on 2026-12-02 (docs/README.md, decisions log). In-scope groups are the
+# classes the model is trained on (TCGA primaries); out-of-scope groups are MET500-only and
+# never trained; every other MET500 group is scope "other" (a secondary pooled check).
+IN_SCOPE: tuple[str, ...] = ("breast", "prostate", "sarcoma", "lung_nsclc", "esophagogastric")
+OUT_OF_SCOPE: tuple[str, ...] = ("cholangio", "bladder", "melanoma")
+
+
+def scope_of(group: str) -> str:
+    """'in', 'out' or 'other' for a group name (see IN_SCOPE / OUT_OF_SCOPE)."""
+    if group in IN_SCOPE:
+        return "in"
+    if group in OUT_OF_SCOPE:
+        return "out"
+    return "other"
+
+
 def tcga_study_id(short: str) -> str:
     return f"{short}_tcga_pan_can_atlas_2018"
 

@@ -6,6 +6,7 @@ readme = "README.md"
 # RAPIDS 26.x wheels need Python >= 3.11; uv installs the version in .python-version (3.12).
 requires-python = ">=3.12,<3.14"
 dependencies = [
+    "matplotlib>=3.11.2",
     "numpy>=1.26",
     "pandas>=2.1",
     "pyarrow>=14",

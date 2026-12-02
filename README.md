@@ -59,6 +59,7 @@ make test
 | `te her2 build` | One row per tumor: ERBB2 DNA, RNA, protein, clinical HER2 label |
 | `te her2 audit` | Usable-tumor counts, DNA vs clinical, label source, DNA/protein disagreements |
 | `te origin audit` | Tissue of origin: MET500 + TCGA counts by type, biopsy site, library, modality → `reports/origin_audit.md` |
+| `te origin features` | Tissue of origin: TCGA + MET500 metadata, RNA and DNA feature tables → `data/processed/origin_*.parquet`, `reports/origin_features.md` (run on Brev) |
 | `te her2 benchmark` | Reveal-policy benchmark (original + strict labels, CPTAC replay) → `reports/her2_benchmark.md` |
 
 ## GPU acceleration

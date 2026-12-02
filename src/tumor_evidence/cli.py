@@ -5,6 +5,7 @@
                               (default: her2; `te fetch origin` = tissue-of-origin, ~5 GB)
     te her2 build|audit|all   build the one-row-per-tumor HER2 table, then audit it
     te origin audit           tissue of origin: MET500 + TCGA counts -> reports/origin_audit.md
+    te origin features        TCGA + MET500 metadata / RNA / DNA tables -> data/processed/origin_*
 
 Only the stdlib and `accel` are imported at module level: GPU acceleration has to be
 switched on before pandas or scikit-learn load.
@@ -37,7 +38,7 @@ def main(argv: list[str] | None = None) -> int:
     her2_p.add_argument("action", choices=["build", "audit", "all", "benchmark"])
     her2_p.add_argument("--cohorts", nargs="*", help="cohort names (default: all)")
     origin_p = sub.add_parser("origin", help="tissue-of-origin project")
-    origin_p.add_argument("action", choices=["audit"])
+    origin_p.add_argument("action", choices=["audit", "features"])
     args = parser.parse_args(argv)
 
     status = accel.enable(args.accel)
@@ -64,9 +65,14 @@ def main(argv: list[str] | None = None) -> int:
             benchmark.run()
         return 0
     if args.command == "origin":
-        from tumor_evidence.origin import audit as origin_audit
+        if args.action == "audit":
+            from tumor_evidence.origin import audit as origin_audit
 
-        origin_audit.run()
+            origin_audit.run()
+        else:
+            from tumor_evidence.origin import features
+
+            features.run()
         return 0
     parser.error(f"unknown command {args.command}")
     return 2
