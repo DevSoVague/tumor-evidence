@@ -197,3 +197,21 @@ it is not one of the featured cases in the app.
 | Day 6 | Feature table in progress (agent); needs review, then commit |
 | Days 7–10 | Not started. Toolkit and freeze guard are ready; `frozen.yaml` not yet written |
 | pandas pin | 3.0.x lives only in `uv.lock`; fine while installs use `--locked` |
+
+## 2026-12-02 · Day 6 (tissue of origin): feature tables reviewed and committed
+
+- **Commit:** `92882bc` (features.py, tests, driver list, classes/sources/cli, pyproject/uv.lock,
+  reports/origin_features.md, reports/origin_pca.png).
+- **Commands:** on te-dev, `uv run te origin features` had already been run by the day-6 agent
+  (104 s, peak 3.0 GB); not re-run. Review: `uv run pytest -q` (85 pass, laptop and te-dev),
+  `uv run ruff check src tests app` (clean, both), and a pandas spot-check of
+  `data/processed/origin_{samples,rna,dna}.parquet` on te-dev.
+- **Counts (match the report):** 3,956 samples. TCGA in-scope primaries: breast 1,084 (RNA
+  1,078 / DNA 785), prostate 494 (491 / 491), sarcoma 255 (252 / 234), lung NSCLC 1,001
+  (989 / 972), esophagogastric 622 (589 / 618). MET500: 500 patients, 496 with RNA, 500 with
+  DNA. RNA table 3,895 rows (= has_rna), DNA table 3,600 rows (= dna_measured, every row a
+  measured sample).
+- **Decisions (logged in the plan before any model was trained or any MET500 prediction made):**
+  floor-gene rule (drop genes at the floor in > 95% of either cohort; label-free), TMB z-scored
+  within cohort, one rank function (`evaluate.rank_within_sample`), freeze guard to cover code.
+- **Gaps:** none for day 6. Days 7–10 and the case-review page follow.

@@ -56,7 +56,7 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started · ✂️ cut
 
 | Day | Work | Done when | Status |
 |---|---|---|---|
-| 6 | Make the comparison fair: align gene IDs, units, label definitions and assay coverage; keep *unmeasured DNA* distinct from *measured, no mutation*; DNA-only / RNA-only / combined on the **same patients**; PCA colored by cohort, primary origin and library | Reproducible feature table + exclusion summary + a check that biopsy organ, diagnosis text and sample IDs never enter the model | ⬜ |
+| 6 | Make the comparison fair: align gene IDs, units, label definitions and assay coverage; keep *unmeasured DNA* distinct from *measured, no mutation*; DNA-only / RNA-only / combined on the **same patients**; PCA colored by cohort, primary origin and library | Reproducible feature table + exclusion summary + a check that biopsy organ, diagnosis text and sample IDs never enter the model | ✅ `te origin features` on Brev (104 s): 3,956 samples, RNA 3,895 × 19,063, DNA 3,600 × (299 drivers + TMB); leakage check passes; `reports/origin_features.md` |
 | 7–8 | Regularized RNA-only and DNA-only models, then combined. Split TCGA by patient; feature selection and calibration inside training folds. Deferral target picked on TCGA (e.g. answer 80% of cases), error measured on the answered cases | Held-out TCGA table: accuracy by cancer type, calibration, **paired difference combined vs. RNA-only** (the simpler model can win) | ⬜ |
 | 8 | **Freeze**: commit the class map, features, preprocessing, model or training recipe, deferral threshold, planned analyses, out-of-scope classes and liver-gene list (`configs/frozen.yaml`). Record the commit hash in the report | Someone can reproduce the exact model behind the first MET500 predictions; later changes are labeled exploratory | ⬜ |
 | 9–10 | MET500 external test: top-1/top-2, per-class counts, error vs. coverage, how often an out-of-scope cancer is confidently assigned a known class; apply the frozen threshold and report the coverage it **actually** achieves | Flagship figure: **for biopsies from the same organ (liver if the audit supports it), can the model tell different primaries apart?** With patient counts and uncertainty | ⬜ |
@@ -140,6 +140,18 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started · ✂️ cut
 - **Proposed classes:** see open questions. Liver biopsies across the 5 proposed classes
   total 74, so the liver flagship figure is supported.
 
+### Tissue-of-origin features (day 6, 2026-12-02, `reports/origin_features.md`)
+
+- TCGA training (in-scope primaries, one per patient): breast 1,084 (RNA 1,078, DNA 785),
+  prostate 494, sarcoma 255, lung NSCLC 1,001, esophagogastric 622. MET500: all 500 patients
+  kept as metadata (496 with RNA, 500 with DNA).
+- **Unmeasured DNA has no row** in `origin_dna.parquet` (missing, never 0).
+- Cohort artifacts counted, not yet dropped: 354 genes at the expression floor in > 95% of
+  TCGA only, 101 in MET500 only (multi-copy families dropped by featureCounts). The rule is
+  decided before the freeze (see decisions log).
+- PCA (fit on TCGA, MET500 projected): MET500 sits inside the TCGA cloud (1–2% beyond the
+  TCGA 99% distance); largest offset on PC4 (−0.75 to −0.92 TCGA SD).
+
 ## Decisions log
 
 | Date | Decision | Why |
@@ -163,6 +175,10 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started · ✂️ cut
 | 2026-12-02 | **Tissue of origin is the main project; HER2 is the smaller, finished benchmark.** Shared question: when can the model make a reliable call, and when should it ask for more evidence or defer? | Bigger data, real external test |
 | 2026-12-02 | TCGA HER2 benchmark reported on **original and strict** labels; strict is the default for the demo models | Original labels cap AUC at ~0.80 |
 | 2026-12-02 | Headline HER2 subgroup: the **76** TCGA positives without high-level amplification (47 IHC-decided; 49 of the 76 have neutral or lost ERBB2 DNA) | Where revealing the next assay can matter; verified on Brev |
+| 2026-12-02 | **Floor-gene rule (decided before any model or MET500 prediction):** drop every RNA gene at the log2(0.001) floor in > 95% of samples in **either** cohort (TCGA in-scope training samples; all MET500 samples with RNA). The exact list goes into `configs/frozen.yaml` | Label-free and pre-specified; removes the 354 TCGA-only and 101 MET500-only floor genes (pipeline artifacts a model could use to tell cohorts apart) plus genes silent in both |
+| 2026-12-02 | **TMB is z-scored within each cohort** (mean and SD over all DNA-measured samples of that cohort: TCGA in-scope training samples; all 500 MET500 patients). Uses no labels | Different capture kits and callers make raw TMB cohort-specific |
+| 2026-12-02 | One rank transform everywhere: `evaluate.rank_within_sample` (inside `OriginModel`), applied after the floor filter and before fold-wise gene selection | `features.rank_transform` gives the same ranks; using one function avoids drift |
+| 2026-12-02 | Freeze covers code, not only `frozen.yaml`: the MET500 command is written and tested (TCGA/synthetic only) before the freeze; the guard also refuses if anything under `src/tumor_evidence/origin`, `configs`, `models`, `pyproject.toml`, `uv.lock` changed after the freeze commit, or a model file's sha256 differs | Main-session rule update; makes the no-tuning-after-freeze claim checkable |
 
 ## Open questions
 
