@@ -371,3 +371,7 @@ Started: 2026-12-02 09:45 EST · Finished: 2026-12-02 09:56 EST (te-dev UTC: 14:
 - **Gaps:** browser checks of both app pages (HER2 replay and case review) through
   `brev port-forward`. No distance-based out-of-scope detector. I-SPY 2 and conformal
   prediction not started (stretch).
+
+**Correction (appended 09:52 EST):** the day-10 entry's times run a few minutes late. The
+fresh-clone check finished before 09:51 EST, and the day-10 docs commit `0f73819` is
+09:51 EST. "Finished: 09:56" should read about 09:51.
