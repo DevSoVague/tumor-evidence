@@ -7,3 +7,22 @@ port = 8501
 
 [browser]
 gatherUsageStats = false
+
+[theme]
+baseRadius = "medium"
+showWidgetBorder = true
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+
+[theme.light]
+primaryColor = "#087A70"
+backgroundColor = "#F6F8FB"
+secondaryBackgroundColor = "#ECF2F6"
+textColor = "#182D40"
+borderColor = "#D4DFE8"
+
+[theme.dark]
+primaryColor = "#65D8BD"
+backgroundColor = "#111B26"
+secondaryBackgroundColor = "#1B2A38"
+textColor = "#E6EEF5"
+borderColor = "#394D60"
