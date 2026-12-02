@@ -215,3 +215,45 @@ it is not one of the featured cases in the app.
   floor-gene rule (drop genes at the floor in > 95% of either cohort; label-free), TMB z-scored
   within cohort, one rank function (`evaluate.rank_within_sample`), freeze guard to cover code.
 - **Gaps:** none for day 6. Days 7–10 and the case-review page follow.
+
+### Day 6 timing (added later)
+
+Review, tests and spot-check ran about 02:28–02:40 EST; commits `92882bc` and `7fe85c4` at
+02:40 EST (pushed). The feature build itself ran earlier on te-dev (07:37 UTC file times).
+
+## 2026-12-02 · Day 7 (tissue of origin): TCGA-only cross-validation
+
+Started: 2026-12-02 02:41 EST · Finished: 2026-12-02 02:57 EST (te-dev UTC: 07:44–07:55)
+
+- **Commit:** `ec21c82` (02:56 EST, pushed): `origin/modeling.py` (shared recipe, label-free
+  floor rule, within-cohort TMB z-score, late fusion, model bundles), `origin/liver.py`,
+  `origin/train.py`, `origin/plots.py`, summary helpers in `evaluate.py`, CLI actions, tests,
+  `configs/origin_liver_genes.txt`, `reports/origin_tcga*`, plan + TSD.
+- **Commands and times (te-dev):**
+  - 07:44:30–07:45:12 UTC (02:44 EST, 42 s): `te origin liver-genes` → 565 TCGA normal
+    samples streamed, 229 liver genes (LIHC normal n=50 vs BLCA 19, BRCA 113, COADREAD 47,
+    ESCA 12, HNSC 44, KIRC 70, LUAD 57, LUSC 49, PRAD 52, STAD 36).
+  - 07:46:15 UTC: first `te origin train` failed in 1 s (pandas: `sample_id` both index and
+    column); fixed in `modeling.load_tables`.
+  - 07:47:31–07:48:45 UTC (74 s): `te origin train` completed; 07:50:32–07:51:46,
+    07:52:18–07:53:30 and 07:54:01–07:55:15 UTC (72–74 s each, peak RSS 4.7 GB): re-runs
+    for report formatting only (1-decimal CIs, figure labels, reliability CSV). Same numbers
+    every run (deterministic).
+  - `uv run pytest -q`: 92 pass (laptop and te-dev); `ruff check src tests app` clean.
+- **Counts:** 3,456 TCGA in-scope primaries (one per patient): RNA 3,399, DNA 3,100, paired
+  3,043. Breast 1,084, prostate 494, sarcoma 255, lung NSCLC 1,001, esophagogastric 622.
+  RNA input 18,489 genes after the floor rule (574 dropped).
+- **Results (nested out-of-fold, 95% bootstrap CI):** RNA-only top-1 99.7% (99.5–99.9%,
+  n=3,399), top-2 100.0%, ECE 0.001; DNA-only 62.3% (60.5–64.1%, n=3,100), top-2 82.5%,
+  ECE 0.038, sarcoma 19.5% (n=231); combined 99.5% (99.2–99.7%, paired n=3,043), ECE 0.014.
+  Paired combined − RNA-only −0.2% (−0.4% to 0.0%); DNA − RNA −37.4% (−39.1% to −35.7%).
+  Liver-gene removal on TCGA: 99.7% → 99.7% (difference 0.0%).
+- **Frozen-to-be thresholds (final recipe OOF, 80% coverage):** RNA 0.99981, DNA 0.38847,
+  combined 0.98572. Error among answered on TCGA: RNA 0.0% (2,720 answered), DNA 30.6%
+  (2,480), combined 0.0% (2,435).
+- **Decisions:** final recipe RNA C=0.01 / 5,000 genes, DNA C=0.01 (lowest mean outer log
+  loss); primary model RNA-only (pre-set rule); early fusion not run; liver-gene rule as in
+  the plan. Prediction logged before the freeze: MET500 coverage at these thresholds will be
+  well below 80%, because TCGA is nearly separable.
+- **Gaps:** TCGA is too easy to calibrate deferral for metastases (thresholds near 1). The
+  `fit-final` and `external` CLI actions are declared but their modules arrive on day 8.
