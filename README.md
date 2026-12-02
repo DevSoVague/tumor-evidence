@@ -6,15 +6,15 @@ Tumor Evidence studies two decisions using DNA, RNA, and protein measurements fr
 cancer cohorts. **Both experiments are implemented**, with interactive Streamlit demos and
 held-out benchmarks.
 
-- [HER2 assay selection](#her2-replay--which-test-would-you-run-next) is the original idea.
+- [HER2 assay selection](#her2-assay-selection) is the original idea.
   Given a breast tumor’s DNA result, which extra test is worth running?
-- [Tissue of origin with deferral](#origin-case-review--where-did-this-metastasis-start) is
+- [Tissue of origin with deferral](#tissue-of-origin-with-deferral) is
   the main experiment. Given a metastatic biopsy, where did the cancer start, and when
   should the model send the case for review?
 
-## Problem statements and what we built
+## HER2 assay selection
 
-### HER2 replay · Which test would you run next?
+**Which test would you run next?** The HER2 Replay page lets you reveal one assay at a time.
 
 **Problem statement.** Given a breast tumor’s DNA copy number for *ERBB2*, decide whether
 to stop or reveal RNA or protein next. Can a policy that chooses which assay to reveal
@@ -32,7 +32,10 @@ choosing the next assay per tumor. In a separate I-SPY 2 analysis, adding protei
 **16** of **119** RNA-uncertain calls. It corrected **10** and introduced **6** errors.
 [HER2 benchmark](reports/her2_benchmark.md) · [I-SPY 2 analysis](reports/her2_ispy2.md)
 
-### Origin case review · Where did this metastasis start?
+## Tissue of origin with deferral
+
+**Where did this metastasis start?** The Origin Case Review page shows ranked predictions
+and whether the model would answer or defer.
 
 **Problem statement.** Can DNA and RNA identify where a metastasis started and flag cases
 outside the model’s scope? Use a metastatic biopsy’s molecular measurements to return
@@ -51,13 +54,7 @@ outside the five trained categories remains an open problem. The MET500 cases ha
 origins. Clinical validation for cancer of unknown primary would require a dedicated cohort.
 [Frozen external test](reports/origin_external.md) · [Detector comparisons](reports/origin_exploratory_ood_fix.md)
 
-### NVIDIA BioHack context
-
-The Nucleate Pittsburgh BioHack 2026 Multi-Omics brief asks, “How can we prototype agentic
-frameworks that leverage GNNs to parse phenotype-genotype knowledge graphs?” Tumor Evidence
-implements the oncology benchmarks and interactive replays. A follow-up could test whether
-a knowledge graph and GNN improve origin ranking or help an agent choose which evidence to
-inspect next.
+## Implementation
 
 The stack is Python, pandas, scikit-learn, and Streamlit. Both benchmarks were run on CPU,
 and the app runs on a laptop or on **NVIDIA Brev**.
@@ -70,10 +67,17 @@ and the app runs on a laptop or on **NVIDIA Brev**.
 Full results and limitations: **[docs/REPORT.md](docs/REPORT.md)**. 95% CIs from bootstrap
 resamples of patients.
 
+### HER2 results
+
 | Question | Result |
 |---|---|
 | HER2: can an adaptive reveal policy improve decisions? | No clear gain over fixed strategies. In the 26 DNA-uncertain TCGA tumors with strict labels, adding RNA moved balanced accuracy from 0.60 to 0.65, with wide intervals |
 | HER2: RNA or protein? (I-SPY 2, 736 patients) | About equal: AUC 0.93 vs 0.95, paired difference +0.01 (−0.003 to +0.03). Where RNA was uncertain (119), adding protein fixed 10 calls and broke 6 |
+
+### Tissue-of-origin results
+
+| Question | Result |
+|---|---|
 | Tissue of origin, TCGA primaries (5-fold CV) | RNA 99.7% top-1 (n=3,399) |
 | Tissue of origin, MET500 metastases (frozen test, `f70165f`) | RNA **84.8%** top-1 (80.9–88.8, n=277) and 91.3% top-2. The combined model scored 1.8 percentage points lower on paired cases (95% CI −4.7 to +0.7) |
 | Liver biopsies | **71.6%** (60.8–82.4, n=74); removing liver genes does not help |
