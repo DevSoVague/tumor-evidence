@@ -426,3 +426,25 @@ Started: 2026-12-02 10:25 EST · Finished: 10:30 EST
   `app/` only, so the freeze guard is unaffected.
 - **Gaps:** the new explainer text itself has not been re-read in a browser. The case-review
   page labels were fixed earlier and also not re-viewed.
+
+## 2026-12-02 · Exploratory: untrained-cancer detector (method fixed before running)
+
+Started: 2026-12-02 10:36 EST · Method committed: 10:37 EST (before any result)
+
+- **Origin case-review page:** added a "How to read this page" box (the idea, top row, bars,
+  dashed cutoff and the two answer-or-defer rules, gene table, reveal, worked example MO_1536,
+  sidebar) and a reading guide on the results tab. The gene-table description was checked
+  against `ModalityModel.contributions`: *value* is the gene's log2 FPKM, *contribution* is
+  coefficient × standardised rank input relative to the mean class. Synced to `te-dev`;
+  AppTest passes; not re-read in a browser.
+- **Exploratory detector, committed before the first run.** New package
+  `src/tumor_evidence/exploratory/`, **outside the guarded frozen paths** (`origin/`,
+  `configs/`, `models/`, `pyproject.toml`, `uv.lock` are untouched). Question: does a
+  distance score separate untrained from trained cancers better than the model's confidence?
+  Fixed settings: the frozen RNA model's own space, PCA to 50 components fit on TCGA,
+  Mahalanobis distance to the nearest class centre (pooled Ledoit-Wolf covariance), baseline
+  = 1 − frozen top-class probability, TCGA cutoff = 95% of held-out TCGA passes (5-fold
+  patient-level CV). MET500 labels are used only to score trained vs untrained. **Not tuned on
+  MET500; both scores are reported whatever the result.**
+- **Status:** exploratory and post hoc, designed after seeing the MET500 results. It cannot
+  claim pre-registered status.
