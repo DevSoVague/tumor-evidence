@@ -157,6 +157,8 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started · ✂️ cut
 | 2026-12-02 | Add **I-SPY 2 (GEO GSE196096 / GSE196093)** as an independent **RNA-vs-protein** check (no copy number) | Pretreatment RNA + protein + clinical HER2 for ~736 patients; not yet downloaded or verified by us |
 | 2026-12-02 | Drop **APOLLO-BRCA-1** | Copy number is controlled access |
 | 2026-12-02 | CPTAC/TCGA 2016 only if its tumors are excluded from TCGA training | Its tumors are TCGA tumors |
+| 2026-12-02 | **No GPU needed for tissue of origin.** Full-size 5-fold CV (3,800 samples × 19,063 genes, rank → 2,000 genes → logistic regression + temperature scaling) takes **49 s** on the CPU instance, peak 4.5 GB | Measured on te-dev with synthetic data of the real shape; the GPU rule was > ~10 min per run |
+| 2026-12-02 | Day 7–9 toolkit built ahead (`origin/evaluate.py`) and a freeze guard (`origin/freeze.py`): no MET500 prediction unless `configs/frozen.yaml` is committed **and pushed** | Puts the no-tuning-on-MET500 rule in code |
 | 2026-12-02 | **Tissue-of-origin classes approved:** in scope breast (BRCA), prostate (PRAD), sarcoma (SARC), lung NSCLC (LUAD+LUSC), esophagogastric (ESCA+STAD); out of scope cholangio, bladder, melanoma. LIHC is not a class | Each has ≥ 20 MET500 patients with RNA + DNA; 74 in-scope liver biopsies for the flagship figure |
 | 2026-12-02 | **Tissue of origin is the main project; HER2 is the smaller, finished benchmark.** Shared question: when can the model make a reliable call, and when should it ask for more evidence or defer? | Bigger data, real external test |
 | 2026-12-02 | TCGA HER2 benchmark reported on **original and strict** labels; strict is the default for the demo models | Original labels cap AUC at ~0.80 |
@@ -172,7 +174,7 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started · ✂️ cut
 | HER2-low (IHC 1+/2+, FISH−) as a third class? | Nothing; stretch goal | No |
 | ~~Approve tissue-of-origin classes~~ | — | Approved 2026-12-02 (all 5) |
 | ~~Are MET500 expression and labels downloadable as open processed files?~~ | — | Yes, verified 2026-12-02 |
-| Need a GPU instance in week 2? | Day 7 | Only if CPU training takes over ~10 min per run |
+| ~~Need a GPU instance in week 2?~~ | — | No: 49 s per full CV run on CPU (2026-12-02) |
 
 ## Rules we agreed on
 
