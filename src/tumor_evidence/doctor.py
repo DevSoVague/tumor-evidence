@@ -35,11 +35,16 @@ def run(status: AccelStatus) -> int:
         print(f"            ! outside {BREV_WORKSPACE}: lost when the Brev instance stops")
 
     config = load_config()
-    for study, spec in config["studies"].items():
-        raw = paths.raw_dir(study)
-        have = sum((raw / f).exists() for f in spec["files"])
-        hint = "" if have == len(spec["files"]) else f"   -> te fetch {study}"
-        print(f"study       {study}: {have}/{len(spec['files'])} files{hint}")
+    sources = {
+        **{k: (v, v["files"]) for k, v in config["studies"].items()},
+        **{k: (v, [f["name"] for f in v["files"]]) for k, v in config.get("downloads", {}).items()},
+    }
+    for name, (spec, files) in sources.items():
+        raw = paths.raw_dir(name)
+        have = sum((raw / f).exists() for f in files)
+        hint = "" if have == len(files) else f"   -> te fetch {name}"
+        project = spec.get("project", "her2")
+        print(f"source      [{project}] {name}: {have}/{len(files)} files{hint}")
     return 0
 
 

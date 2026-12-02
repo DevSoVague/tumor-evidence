@@ -1,10 +1,17 @@
-# Files pulled from the cBioPortal datahub (github.com/cBioPortal/datahub), pinned to one
-# commit so the laptop and the Brev box always get byte-identical inputs. `te fetch` records
-# the URL, size and sha256 of every file in data/raw/<study>/MANIFEST.json.
+# Every input file, pinned so the laptop and the Brev box always get byte-identical inputs.
+# `te fetch` records the URL, size and sha256 of every file in data/raw/<source>/MANIFEST.json.
+#
+#   studies:    cBioPortal datahub (github.com/cBioPortal/datahub), pinned to one commit.
+#   downloads:  fixed URLs (UCSC Xena hubs), pinned by sha256 because the URL has no version
+#               (hashes recorded from the first download on Brev, 2026-12-02).
+#
+# Each entry has a project. `te fetch` (no arguments) = project her2 (~450 MB);
+# `te fetch origin` = tissue-of-origin inputs (~5 GB; run it on Brev, not the laptop).
 datahub_ref: 5e7f0d2ab6a7699ed596c7ddeb83ece02e2ef9d5
 
 studies:
   brca_cptac_2020:
+    project: her2
     description: >-
       CPTAC breast proteogenomics (Krug et al., Cell 2020). 122 untreated tumors with
       copy number, RNA-seq and TMT mass-spec protein. HER2 replay cohort.
@@ -17,6 +24,7 @@ studies:
       - data_protein_quantification.txt
 
   brca_tcga:
+    project: her2
     description: >-
       TCGA breast, legacy Firehose study. The only TCGA BRCA study in cBioPortal whose
       clinical table carries the HER2 IHC and FISH results; protein is RPPA (antibody array).
@@ -28,3 +36,102 @@ studies:
       - data_cna.txt
       - data_mrna_seq_v2_rsem.txt
       - data_rppa.txt
+
+  # ---- Project B: tissue of origin ------------------------------------------------------
+  metastatic_solid_tumors_mich_2017:
+    project: origin
+    # Pinned one commit back: the MAF at datahub_ref (commit 689909b, 2026-05-14, "Removed
+    # duplicate variants-3") was never uploaded to GitHub LFS (media URL and LFS batch API
+    # both 404). 86690e1 (2026-01-30) is the previous version; no other file in this study
+    # changed in between. origin.met500 drops duplicate variant rows when reading the MAF.
+    ref: 86690e1ed9752b1dcd50b5657f5f05eafa4b6b78
+    description: >-
+      MET500 (Robinson et al., Nature 2017) in cBioPortal: 500 metastatic biopsies, one per
+      patient, all WXS. Source of the per-patient labels (cancer type, OncoTree code, biopsy
+      site) and of the somatic mutation calls. No RNA here; RNA comes from met500_xena.
+      Patient IDs (MO_1001, ...) equal `sample_source` in the Xena MET500 annotation.
+    files:
+      - data_clinical_patient.txt
+      - data_clinical_sample.txt
+      - data_gene_panel_matrix.txt
+      - data_mutations.txt
+      - data_cna_hg19.seg
+
+  # TCGA PanCanAtlas studies for every MET500 cancer type that could be a class or an
+  # out-of-scope type: sample labels (cancer type, OncoTree subtype, sample type), which
+  # samples were exome-sequenced (gene panel matrix) and arm-level copy number.
+  # Expression comes from tcga_toil_xena and mutations from tcga_mc3_xena, because at
+  # datahub_ref the PanCan data_mutations.txt of 15 of these 17 studies (and
+  # data_clinical_patient.txt of LUSC and OV) are missing from GitHub LFS (404).
+  acc_tcga_pan_can_atlas_2018: &pancan
+    project: origin
+    description: TCGA PanCanAtlas, one study per cancer type (same file list for all).
+    files:
+      - data_clinical_sample.txt
+      - data_gene_panel_matrix.txt
+      - data_armlevel_cna.txt
+  blca_tcga_pan_can_atlas_2018: *pancan
+  brca_tcga_pan_can_atlas_2018: *pancan
+  chol_tcga_pan_can_atlas_2018: *pancan
+  coadread_tcga_pan_can_atlas_2018: *pancan
+  esca_tcga_pan_can_atlas_2018: *pancan
+  hnsc_tcga_pan_can_atlas_2018: *pancan
+  kirc_tcga_pan_can_atlas_2018: *pancan
+  lihc_tcga_pan_can_atlas_2018: *pancan
+  luad_tcga_pan_can_atlas_2018: *pancan
+  lusc_tcga_pan_can_atlas_2018: *pancan
+  ov_tcga_pan_can_atlas_2018: *pancan
+  paad_tcga_pan_can_atlas_2018: *pancan
+  prad_tcga_pan_can_atlas_2018: *pancan
+  sarc_tcga_pan_can_atlas_2018: *pancan
+  skcm_tcga_pan_can_atlas_2018: *pancan
+  stad_tcga_pan_can_atlas_2018: *pancan
+
+downloads:
+  met500_xena:
+    project: origin
+    description: >-
+      MET500 RNA-seq from the UCSC Xena public hub (cohort "MET500 (expression centric)",
+      version 2018-12-19). One column per sequencing run (868 runs, 496 patients);
+      the run ID carries the library ("-capt-" exome capture, "-poly-" polyA). Unit
+      log2(FPKM + 0.001), 4 decimals; GRCh38, STAR + featureCounts, GENCODE v23, protein-coding
+      genes only, versioned Ensembl IDs. The authors adjusted capture FPKMs to look like
+      polyA before release. Same unit, rounding and gene annotation as tcga_RSEM_gene_fpkm.
+      (M.mx.txt on the same hub is linear FPKM despite its "unit" metadata saying log2.)
+    files:
+      - name: M.mx.log2.txt.gz
+        url: https://ucscpublic.xenahubs.net/download/MET500/geneExpression/M.mx.log2.txt.gz
+        sha256: 43617ad3d51a35d026baa85a6a1da0098877f53104c524194e7520c53127ce7f
+      - name: M.meta.plus.txt
+        url: https://ucscpublic.xenahubs.net/download/MET500/geneExpression/M.meta.plus.txt
+        sha256: 0769b9e1deb3c82e7e099d720b86432a304ea0821789e8ceefbd28017c81d01e
+
+  tcga_mc3_xena:
+    project: origin
+    description: >-
+      TCGA MC3 somatic mutation calls, public (open-access filtered) set v0.2.8
+      (Ellrott et al., Cell Syst 2018), Xena PanCanAtlas hub. One row per variant:
+      sample, chr, start, end, reference, alt, gene, effect (MAF Variant_Classification),
+      Amino_Acid_Change, DNA_VAF, SIFT, PolyPhen. 9,104 samples; GRCh37. Same calls as the
+      cBioPortal PanCanAtlas MAFs. Samples with no mutation are absent: use the cBioPortal
+      gene panel matrix for "was sequenced".
+    files:
+      - name: mc3.v0.2.8.PUBLIC.xena.gz
+        url: https://pancanatlas.xenahubs.net/download/mc3.v0.2.8.PUBLIC.xena.gz
+        sha256: 50f6301defc8468fb4bdb7407236d75545edaade3bb73778da3c4bb954485cc6
+
+  tcga_toil_xena:
+    project: origin
+    description: >-
+      TCGA RNA-seq recomputed by the UCSC TOIL pipeline (Vivian et al., Nat Biotechnol 2017),
+      Xena TOIL hub, version 2016-09-01. 10,535 TCGA samples (all types, primaries,
+      metastases and normals; column IDs are sample barcodes like TCGA-XX-XXXX-01).
+      Unit log2(FPKM + 0.001), 4 decimals; GRCh38, STAR + RSEM, GENCODE v23, all 60,498
+      genes, versioned Ensembl IDs. The probe map gives gene symbols for both cohorts.
+    files:
+      - name: tcga_RSEM_gene_fpkm.gz
+        url: https://toil.xenahubs.net/download/tcga_RSEM_gene_fpkm.gz
+        sha256: f256e9808f40d92d541addb8fb0a411f02572ce3b41c1aed39272f2225ccc262
+      - name: gencode.v23.annotation.gene.probemap
+        url: https://toil.xenahubs.net/download/probeMap/gencode.v23.annotation.gene.probemap
+        sha256: 6783ea58791ae876efb697889a042cc7be8e32e40fc01191c622ef25d9416931

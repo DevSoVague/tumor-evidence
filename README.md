@@ -55,9 +55,10 @@ make test
 | Command | What it does |
 |---|---|
 | `te doctor` | GPU, driver, RAPIDS, acceleration status, data dir, which studies are downloaded |
-| `te fetch [study…]` | Download pinned cBioPortal files; records URL, size, sha256 in `MANIFEST.json` |
+| `te fetch [source or project…]` | Download pinned inputs (default: HER2, ~450 MB); `te fetch origin` = tissue of origin (~1.3 GB, run on Brev). Records URL, size, sha256 in `MANIFEST.json` |
 | `te her2 build` | One row per tumor: ERBB2 DNA, RNA, protein, clinical HER2 label |
 | `te her2 audit` | Usable-tumor counts, DNA vs clinical, label source, DNA/protein disagreements |
+| `te origin audit` | Tissue of origin: MET500 + TCGA counts by type, biopsy site, library, modality → `reports/origin_audit.md` |
 | `te her2 benchmark` | Reveal-policy benchmark (original + strict labels, CPTAC replay) → `reports/her2_benchmark.md` |
 
 ## GPU acceleration
