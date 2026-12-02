@@ -128,6 +128,7 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started · ✂️ cut
 | 2026-12-01 | Run on **NVIDIA Brev**; RAPIDS optional; code identical on CPU | User requirement; GPU not needed for HER2 |
 | 2026-12-02 | Brev `te-dev` = CPU n2d-standard-8, 128 GiB disk (64 not offered) | Cheapest stoppable option; disk bills while stopped |
 | 2026-12-02 | Code lives on the laptop (source of truth), synced to Brev with rsync | A deleted instance never loses work |
+| 2026-12-02 | Private GitHub repo `DevSoVague/tumor-evidence`; commit after each reviewed step | Instance deletion or credit run-out can't lose code |
 | 2026-12-02 | On Brev, call `uv run …` directly, not `make` | The Brev VM image has no `make` installed |
 | 2026-12-02 | Add **I-SPY 2 (GEO GSE196096 / GSE196093)** as an independent **RNA-vs-protein** check (no copy number) | Pretreatment RNA + protein + clinical HER2 for ~736 patients; not yet downloaded or verified by us |
 | 2026-12-02 | Drop **APOLLO-BRCA-1** | Copy number is controlled access |
@@ -139,7 +140,7 @@ Legend: ✅ done · 🔄 in progress · ⬜ not started · ✂️ cut
 
 | Question | Blocks | Default if not answered |
 |---|---|---|
-| Push the repo to a private GitHub repo? | Nothing (rsync works) | rsync from laptop |
+| ~~Push the repo to a private GitHub repo?~~ | — | Done 2026-12-02: github.com/DevSoVague/tumor-evidence (private) |
 | ~~Benchmark TCGA on a high-confidence clinical label?~~ | — | Done 2026-12-02: both reported |
 | Equivocal HER2 tumors (CPTAC 8, TCGA 21): exclude, or use as a held-out "hard cases" set? | Day 3 | Exclude from scoring; show in the demo |
 | HER2-low (IHC 1+/2+, FISH−) as a third class? | Nothing; stretch goal | No |
