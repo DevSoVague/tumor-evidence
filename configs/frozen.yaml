@@ -1,0 +1,147 @@
+# Tissue-of-origin freeze. Do not edit: commit and push this file alone.
+frozen_at: '2026-12-02T08:03:37+00:00'
+code_commit: 01893c48b67dc4b164c4737494721e43461bbc84
+note: Written by `te origin write-frozen` before any MET500 prediction. The commit that adds this file
+  is the freeze; `te origin external` refuses to run unless it is pushed and nothing under src/tumor_evidence/origin,
+  configs, models, pyproject.toml, uv.lock changed after it.
+classes_in_scope:
+- breast
+- prostate
+- sarcoma
+- lung_nsclc
+- esophagogastric
+label_index_order:
+- breast
+- prostate
+- sarcoma
+- lung_nsclc
+- esophagogastric
+classes_out_of_scope:
+- cholangio
+- bladder
+- melanoma
+other_groups: 'every other MET500 group: never trained; pooled secondary out-of-scope check'
+rna:
+  input: shared versioned Ensembl IDs (GENCODE v23), log2(FPKM + 0.001); MET500 one run per patient, polyA
+    preferred, else capture
+  floor_rule: drop genes at the log2(0.001) floor in > 95% of samples in either cohort (TCGA in-scope
+    training samples; all MET500 samples with RNA); label-free
+  n_input_genes: 18489
+  input_genes_file: models/origin/rna_input_genes.txt
+  input_genes_sha256: c6ec2ea9a35897180128b05be267d568339392e0ebd21ff94eb5cef09134d491
+  rank: per-sample average rank / number of input genes (evaluate.rank_within_sample), applied inside
+    the model
+  n_genes: 5000
+  gene_selection: top variance of ranked values on TCGA training samples
+  selected_genes_sha256: c7205f2ecb4ca91039718705ff911b295f078c1709cd3fa7890774833b20d1ee
+dna:
+  driver_list: configs/driver_genes_bailey2018.txt
+  driver_list_sha256: 7634ebfb287818c13c618dae8047804855bd1aa5530c7791f79a889583d4dbbf
+  n_drivers: 299
+  variant_classes:
+  - Frame_Shift_Del
+  - Frame_Shift_Ins
+  - In_Frame_Del
+  - In_Frame_Ins
+  - Missense_Mutation
+  - Nonsense_Mutation
+  - Nonstop_Mutation
+  - Splice_Site
+  - Translation_Start_Site
+  features_file: models/origin/dna_features.txt
+  features_sha256: e1d7c43727897dc5cd2c2a7d49a29a26f815d47d230d357c7314ff54b4c356a7
+  tmb: tmb_log10 = log10(1 + non-silent coding calls); z-scored within each cohort over all DNA-measured
+    samples of that cohort (TCGA in-scope training; all MET500 patients); label-free
+  tcga_tmb_log10:
+    mean: 1.8803911683444055
+    sd: 0.520409323089295
+  missing: 'unmeasured DNA has no row: no DNA prediction (never filled with 0)'
+model:
+  estimator: 'evaluate.OriginModel: standardize -> multinomial logistic regression (lbfgs, max_iter 5000)
+    -> temperature scaling on a stratified 20% inner hold-out'
+  rna:
+    C: 0.01
+    n_genes: 5000
+    rank: true
+    seed: 0
+    temperature: 0.9113317472925058
+    n_train: 3399
+    file: rna.joblib
+    sha256: ac0cc8b96c36ffe7702e513f485c0f601787da9b7a504f4b76543792adcd3f01
+  dna:
+    C: 0.01
+    n_genes: null
+    rank: false
+    seed: 0
+    temperature: 1.0128468979668273
+    n_train: 3100
+    file: dna.joblib
+    sha256: eb00631772f2ebc23a9e28de7316c110a100241b0b65455fb7f1dfc62d1658c0
+  rna_no_liver:
+    C: 0.01
+    n_genes: 5000
+    rank: true
+    seed: 0
+    temperature: 0.9052080139570176
+    n_train: 3399
+    file: rna_no_liver.joblib
+    sha256: f52a74f3b62371b04b603d178964a95721250efef283468177a638b5e65de594
+  combined: 'late fusion: geometric mean of calibrated RNA and DNA probabilities, renormalized (evaluate.combine_late);
+    RNA only if DNA missing, DNA only if RNA missing'
+  primary: rna
+  selection: nested 5x3 patient-level CV on TCGA (lowest log loss); reports/origin_tcga.md
+  models_dir: models/origin
+deferral:
+  rule: defer when the top-class probability < threshold; answer otherwise
+  target_coverage_tcga: 0.8
+  thresholds:
+    rna: 0.9998109830379507
+    dna: 0.3884734763706065
+    combined: 0.9857186998287761
+  basis:
+    rna: final-recipe 5-fold OOF, all TCGA RNA samples
+    dna: final-recipe 5-fold OOF, all TCGA DNA samples
+    combined: late fusion of the two final-recipe OOFs, paired samples
+  primary_model: rna
+analyses:
+- 'A1 headline: top-1 / top-2 accuracy on in-scope MET500 patients for RNA-only, DNA-only and combined,
+  each on every patient with the modality and on the paired (RNA + DNA) patients; TCGA nested-CV numbers
+  next to them; 95% bootstrap CIs'
+- A2 per-class patient counts, top-1 / top-2 accuracy and confusion matrix (RNA-only, combined)
+- A3 TCGA-like subtypes (headline) next to all subtypes
+- 'A4 by RNA library: polyA vs capture'
+- 'A5 deferral. PRIMARY metric (threshold-free): risk-coverage curve on in-scope MET500 and its AURC,
+  plus accuracy at fixed coverages 50% / 80% / 100% (most confident first). Pre-registered TCGA threshold
+  (80% TCGA coverage): coverage it actually achieves on MET500 and accuracy among answered. SECONDARY,
+  label-free: a threshold set on MET500''s own in-scope top-class probabilities alone (no correctness
+  labels) so that 80% of in-scope MET500 cases are answered, with accuracy among answered. RNA-only (primary),
+  combined, DNA-only. Added before the freeze because TCGA is nearly separable (RNA threshold 0.9998),
+  so the TCGA threshold is not expected to transfer'
+- 'A6 by biopsy organ: liver, lymph node, soft tissue, bone marrow (organs with >= 10 in-scope patients)'
+- 'A7 FLAGSHIP liver biopsies only: can the model separate different primaries in the same organ? per-class
+  n, top-1 with CIs, confusion, answered at the frozen threshold (RNA-only and combined)'
+- 'A8 out of scope: cholangio, bladder, melanoma and the pooled other groups: fraction answered (95% CI)
+  at BOTH thresholds (TCGA-frozen and the A5 label-free MET500 80% threshold) and which class they are
+  assigned'
+- 'A9 liver-gene ablation: RNA-only model refit on all TCGA without the liver genes (same recipe; combined
+  = its late fusion with DNA). Top-1 on in-scope liver biopsies with vs without (paired bootstrap CI);
+  control: in-scope non-liver biopsies; also mean top-class probability. Threshold-free'
+- A10 paired difference combined - RNA-only on MET500 paired in-scope patients
+exploratory_rule: anything in the MET500 report that is not in `analyses` is labelled EXPLORATORY
+liver_genes:
+  file: configs/origin_liver_genes.txt
+  sha256: a53aa0ba42d5970c324168f152be5ea0304bf2e2f90e7d8f8bbbe854222bbfd0
+  n: 229
+  rule: median log2 FPKM >= 3 in TCGA LIHC adjacent-normal liver and >= 3 above the highest median of
+    every other TCGA normal tissue with >= 10 samples (CHOL excluded); TCGA only
+  ablation: analysis A9 with model rna_no_liver
+files_sha256:
+  models/origin/rna.joblib: ac0cc8b96c36ffe7702e513f485c0f601787da9b7a504f4b76543792adcd3f01
+  models/origin/dna.joblib: eb00631772f2ebc23a9e28de7316c110a100241b0b65455fb7f1dfc62d1658c0
+  models/origin/rna_no_liver.joblib: f52a74f3b62371b04b603d178964a95721250efef283468177a638b5e65de594
+  models/origin/rna_input_genes.txt: c6ec2ea9a35897180128b05be267d568339392e0ebd21ff94eb5cef09134d491
+  models/origin/rna_no_liver_input_genes.txt: 78fff8b155a4e28cc8ad9a04f9ffcf45d1d9c41dbce3a99927c05d853fa15a05
+  models/origin/dna_features.txt: e1d7c43727897dc5cd2c2a7d49a29a26f815d47d230d357c7314ff54b4c356a7
+  configs/driver_genes_bailey2018.txt: 7634ebfb287818c13c618dae8047804855bd1aa5530c7791f79a889583d4dbbf
+  configs/origin_liver_genes.txt: a53aa0ba42d5970c324168f152be5ea0304bf2e2f90e7d8f8bbbe854222bbfd0
+  reports/origin_tcga_selection.json: e6a476c0eb2c1a50d47cb0a2f273780ddc0e19d81bc773a30ff18f6b19cb25ec
